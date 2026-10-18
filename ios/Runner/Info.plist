@@ -27,11 +27,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>We need access to your camera to let you take photos for your posts.</string>
+	<string>Smart Swatcher uses the camera for client hair photos, posts, and profile images you choose to create.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>This app uses your microphone for live audio events and audio recording.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>We need access to your library to let you upload photos for your posts.</string>
+	<string>Smart Swatcher uses photos you select for client hair analysis, posts, and profile images.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

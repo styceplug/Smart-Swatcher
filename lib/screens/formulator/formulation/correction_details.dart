@@ -173,7 +173,20 @@ class _CorrectionDetailsScreenState extends State<CorrectionDetailsScreen> {
                     title: 'Current color level',
                     selectedLevel: previousColorLevel,
                     onSelected: (value) {
-                      setState(() => previousColorLevel = value);
+                      setState(() {
+                        previousColorLevel = value;
+                        previousToneIds =
+                            previousToneIds
+                                .where(
+                                  (toneId) => _tonesFor(
+                                    previousColorLevel,
+                                    previousToneFamily,
+                                  ).any(
+                                    (tone) => tone['id']?.toString() == toneId,
+                                  ),
+                                )
+                                .toList();
+                      });
                     },
                   ),
             ),
@@ -218,7 +231,20 @@ class _CorrectionDetailsScreenState extends State<CorrectionDetailsScreen> {
                     title: 'Target correction level',
                     selectedLevel: targetLevel,
                     onSelected: (value) {
-                      setState(() => targetLevel = value);
+                      setState(() {
+                        targetLevel = value;
+                        targetToneIds =
+                            targetToneIds
+                                .where(
+                                  (toneId) => _tonesFor(
+                                    targetLevel,
+                                    targetToneFamily,
+                                  ).any(
+                                    (tone) => tone['id']?.toString() == toneId,
+                                  ),
+                                )
+                                .toList();
+                      });
                     },
                   ),
             ),

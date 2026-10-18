@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:gal/gal.dart';
@@ -8,7 +7,10 @@ import '../utils/app_constants.dart';
 import '../widgets/snackbars.dart';
 
 class NetworkImageSaver {
-  static Future<void> saveToGallery(String? imageUrl) async {
+  static Future<void> saveToGallery(
+    String? imageUrl, {
+    Map<String, String> headers = const {},
+  }) async {
     final resolvedUrl = MediaUrlHelper.resolve(imageUrl);
     if (resolvedUrl == null) {
       CustomSnackBar.failure(message: 'Image URL is not available');
@@ -24,7 +26,7 @@ class NetworkImageSaver {
     }
 
     try {
-      final response = await http.get(Uri.parse(resolvedUrl));
+      final response = await http.get(Uri.parse(resolvedUrl), headers: headers);
       if (response.statusCode != 200) {
         throw Exception('Failed to download image');
       }

@@ -1,88 +1,16 @@
-import groovy.xml.XmlSlurper
-
-buildscript {
-    ext.kotlin_version = '1.9.10'
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-//        classpath 'com.google.gms:google-services:4.4.0'
-        classpath 'com.android.tools.build:gradle:8.1.4'
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-    }
-}
-
 allprojects {
-    ext.kotlin_version = '2.0.20'
     repositories {
         google()
         mavenCentral()
-    }
-    configurations.all {
-        resolutionStrategy {
-            eachDependency { details ->
-                if (details.requested.group == 'com.androidtools.build' && details.requested.name == 'gradle') {
-                    details.useTarget group: 'com.android.tools.build', name: 'gradle', version: '8.1.4'
-                }
-            }
-        }
     }
 }
 
 rootProject.buildDir = "../build"
 
-subprojects {
-    afterEvaluate {
-        if (it.hasProperty('android')) {
-
-            if (it.android.namespace == null) {
-                def manifest = new XmlSlurper().parse(file(it.android.sourceSets.main.manifest.srcFile))
-                def packageName = manifest.@package.text()
-                println("Setting ${packageName} as android namespace")
-                android.namespace = packageName
-            }
-
-            def javaVersion = JavaVersion.VERSION_17
-            def androidApiVersion = 36  // ← was 35
-
-            android {
-                compileSdkVersion androidApiVersion
-                defaultConfig {
-                    targetSdkVersion androidApiVersion
-                }
-                compileOptions {
-                    sourceCompatibility javaVersion
-                    targetCompatibility javaVersion
-                }
-                tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-                    kotlinOptions {
-                        jvmTarget = javaVersion.toString()
-                    }
-                }
-                println("Setting java version to ${javaVersion.toString()} which is $javaVersion")
-                println("Setting compileSdkVersion and targetSdkVersion to $androidApiVersion")
-            }
-        }
-    }
-}
-
-subprojects {
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
-}
+subprojects { project.buildDir = "${rootProject.buildDir}/${project.name}" }
 
 subprojects {
     project.evaluationDependsOn(":app")
-}
-
-subprojects {
-    project.configurations.all {
-        resolutionStrategy {
-            force 'androidx.activity:activity:1.9.3'
-            force 'androidx.activity:activity-ktx:1.9.3'
-        }
-    }
 }
 
 tasks.register("clean", Delete) {

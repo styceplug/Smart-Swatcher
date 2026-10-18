@@ -238,14 +238,13 @@ class ChatSocketService extends GetxService {
   }
 
   List<Uri> _buildSocketUris(String token) {
-    final baseUri = Uri.parse(AppConstants.BASE_URL);
-    final scheme = baseUri.scheme == 'https' ? 'wss' : 'ws';
+    final baseUri = Uri.parse(AppConstants.WS_BASE_URL);
     final socketPaths = <String>['/ws/chat'];
 
     return socketPaths.map((path) {
       if (baseUri.hasPort && baseUri.port > 0) {
         return Uri(
-          scheme: scheme,
+          scheme: baseUri.scheme,
           host: baseUri.host,
           port: baseUri.port,
           path: path,
@@ -254,7 +253,7 @@ class ChatSocketService extends GetxService {
       }
 
       return Uri(
-        scheme: scheme,
+        scheme: baseUri.scheme,
         host: baseUri.host,
         path: path,
         queryParameters: <String, String>{'token': token},

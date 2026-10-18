@@ -15,8 +15,6 @@ class PostRepo {
 
   PostRepo({required this.apiClient});
 
-
-
   Future<Response> recordPostImpression(String postId) async {
     return await apiClient.postData('/api/posts/impressions', {
       "postId": postId,
@@ -35,23 +33,27 @@ class PostRepo {
     String? authorId,
     String? authorType,
   }) async {
-    final uri = Uri(
-      path: '/api/posts',
-      queryParameters: <String, String>{
-        'limit': '$limit',
-        'offset': '$offset',
-        if (authorId != null && authorId.trim().isNotEmpty) 'authorId': authorId,
-        if (authorType != null && authorType.trim().isNotEmpty)
-          'authorType': authorType,
-      },
-    ).toString();
+    final uri =
+        Uri(
+          path: '/api/posts',
+          queryParameters: <String, String>{
+            'limit': '$limit',
+            'offset': '$offset',
+            if (authorId != null && authorId.trim().isNotEmpty)
+              'authorId': authorId,
+            if (authorType != null && authorType.trim().isNotEmpty)
+              'authorType': authorType,
+          },
+        ).toString();
 
     return await apiClient.getData(uri);
   }
 
-
-  Future<Response> createPost(Map<String, String> fields, List<File> files) async {
-    final uri = Uri.parse('${AppConstants.BASE_URL}/api/posts');
+  Future<Response> createPost(
+    Map<String, String> fields,
+    List<File> files,
+  ) async {
+    final uri = Uri.parse('${AppConstants.UPLOAD_BASE_URL}/api/posts');
     var request = http.MultipartRequest('POST', uri);
 
     request.fields.addAll(fields);
@@ -80,9 +82,10 @@ class PostRepo {
     return await apiClient.postData('/api/posts/$postId/save', {});
   }
 
-
   Future<Response> addComment(String postId, String body) async {
-    return await apiClient.postData('/api/posts/$postId/comments', {"body": body});
+    return await apiClient.postData('/api/posts/$postId/comments', {
+      "body": body,
+    });
   }
 
   Future<Response> deletePost(String postId) async {

@@ -1,8 +1,13 @@
+import '../config/app_environment.dart';
+
 class AppConstants {
   // basic
   static const String APP_NAME = 'SMART SWATCHER';
 
-  static const String BASE_URL = 'https://swatcher.fcblagos.com';
+  static String get BASE_URL => AppEnvironment.apiBaseUrl;
+  static String get UPLOAD_BASE_URL => AppEnvironment.uploadBaseUrl;
+  static String get MEDIA_BASE_URL => AppEnvironment.mediaBaseUrl;
+  static String get WS_BASE_URL => AppEnvironment.websocketBaseUrl;
 
   //TOKEN
   static const authToken = 'authToken';
@@ -139,12 +144,12 @@ class MediaUrlHelper {
     }
 
     final normalizedBaseUrl =
-        AppConstants.BASE_URL.endsWith('/')
-            ? AppConstants.BASE_URL.substring(
+        AppConstants.MEDIA_BASE_URL.endsWith('/')
+            ? AppConstants.MEDIA_BASE_URL.substring(
               0,
-              AppConstants.BASE_URL.length - 1,
+              AppConstants.MEDIA_BASE_URL.length - 1,
             )
-            : AppConstants.BASE_URL;
+            : AppConstants.MEDIA_BASE_URL;
 
     if (value.startsWith('/')) {
       return '$normalizedBaseUrl$value';

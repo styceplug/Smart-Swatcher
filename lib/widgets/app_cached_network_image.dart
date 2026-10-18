@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../data/api/api_client.dart';
 import '../helpers/network_image_saver.dart';
 import '../utils/app_constants.dart';
 import '../utils/colors.dart';
@@ -12,7 +13,10 @@ ImageProvider<Object>? appCachedImageProvider(String? imageUrl) {
   if (resolvedUrl == null || _isUnsupportedImageUrl(resolvedUrl)) {
     return null;
   }
-  return CachedNetworkImageProvider(resolvedUrl);
+  return CachedNetworkImageProvider(
+    resolvedUrl,
+    headers: _authenticatedImageHeaders(resolvedUrl),
+  );
 }
 
 class AppCachedNetworkImage extends StatelessWidget {
@@ -48,6 +52,7 @@ class AppCachedNetworkImage extends StatelessWidget {
 
     Widget child = CachedNetworkImage(
       imageUrl: resolvedUrl,
+      httpHeaders: _authenticatedImageHeaders(resolvedUrl),
       width: width,
       height: height,
       fit: fit,
@@ -126,20 +131,20 @@ class AppNetworkImageViewer extends StatelessWidget {
 
     Widget image = CachedNetworkImage(
       imageUrl: resolvedUrl,
+      httpHeaders: _authenticatedImageHeaders(resolvedUrl),
       fit: BoxFit.contain,
       placeholder:
           (_, __) => const Center(
             child: CircularProgressIndicator(color: AppColors.primary5),
           ),
-      errorWidget:
-          (_, __, error) {
-            debugPrint(
-              'AppNetworkImageViewer failed: url=$resolvedUrl error=$error',
-            );
-            return const Center(
-              child: Icon(Icons.broken_image_outlined, color: Colors.white),
-            );
-          },
+      errorWidget: (_, __, error) {
+        debugPrint(
+          'AppNetworkImageViewer failed: url=$resolvedUrl error=$error',
+        );
+        return const Center(
+          child: Icon(Icons.broken_image_outlined, color: Colors.white),
+        );
+      },
     );
 
     if (heroTag != null) {
@@ -154,7 +159,11 @@ class AppNetworkImageViewer extends StatelessWidget {
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            onPressed: () => NetworkImageSaver.saveToGallery(resolvedUrl),
+            onPressed:
+                () => NetworkImageSaver.saveToGallery(
+                  resolvedUrl,
+                  headers: _authenticatedImageHeaders(resolvedUrl),
+                ),
             icon: const Icon(Icons.download_rounded, color: Colors.white),
             tooltip: 'Save to gallery',
           ),
@@ -173,4 +182,19 @@ class AppNetworkImageViewer extends StatelessWidget {
 bool _isUnsupportedImageUrl(String url) {
   final normalized = url.toLowerCase();
   return normalized.endsWith('.svg') || normalized.contains('.svg?');
+}
+
+Map<String, String> _authenticatedImageHeaders(String url) {
+  if (!Get.isRegistered<ApiClient>()) return const {};
+  final token = Get.find<ApiClient>().token.trim();
+  if (token.isEmpty) return const {};
+
+  final target = Uri.tryParse(url);
+  final api = Uri.tryParse(AppConstants.BASE_URL);
+  final media = Uri.tryParse(AppConstants.MEDIA_BASE_URL);
+  final trustedOrigin =
+      target != null &&
+      ((api != null && target.origin == api.origin) ||
+          (media != null && target.origin == media.origin));
+  return trustedOrigin ? {'Authorization': 'Bearer $token'} : const {};
 }

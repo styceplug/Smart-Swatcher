@@ -202,8 +202,8 @@ class _FolderScreenState extends State<FolderScreen> {
     String getFullUrl(String? path) {
       if (path == null || path.isEmpty) return "";
       if (path.startsWith('http')) return path;
-      if (path.startsWith('/')) return '${AppConstants.BASE_URL}$path';
-      return '${AppConstants.BASE_URL}/$path';
+      if (path.startsWith('/')) return '${AppConstants.MEDIA_BASE_URL}$path';
+      return '${AppConstants.MEDIA_BASE_URL}/$path';
     }
 
     String headlineFor(FormulationModel form) {

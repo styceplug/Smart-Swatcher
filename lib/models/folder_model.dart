@@ -68,7 +68,7 @@ class ClientFolderModel {
   String? get fullProfileImageUrl {
     if (profileImageUrl == null) return null;
     if (profileImageUrl!.startsWith('/')) {
-      return '${AppConstants.BASE_URL}$profileImageUrl';
+      return '${AppConstants.MEDIA_BASE_URL}$profileImageUrl';
     }
     return profileImageUrl;
   }

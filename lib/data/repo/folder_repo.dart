@@ -33,7 +33,9 @@ class FolderRepo {
   }
 
   Future<Response> uploadClientImage(File file) async {
-    final uri = Uri.parse('${AppConstants.BASE_URL}/api/formulations/upload');
+    final uri = Uri.parse(
+      '${AppConstants.UPLOAD_BASE_URL}/api/formulations/upload',
+    );
     var request = http.MultipartRequest('POST', uri);
 
     // Add file

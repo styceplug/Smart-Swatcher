@@ -167,7 +167,7 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final profile = authController.stylistProfile.value;
-      final imageUrl = profile?.getProfileImage(AppConstants.BASE_URL);
+      final imageUrl = profile?.getProfileImage(AppConstants.MEDIA_BASE_URL);
       final location = [
         profile?.state,
         profile?.country,

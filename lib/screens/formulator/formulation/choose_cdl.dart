@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:smart_swatcher/controllers/folder_controller.dart';
 import 'package:smart_swatcher/models/formulation_model.dart';
+import 'package:smart_swatcher/models/formulation_draft.dart';
 import 'package:smart_swatcher/utils/app_constants.dart';
 import 'package:smart_swatcher/utils/colors.dart';
 import 'package:smart_swatcher/utils/dimensions.dart';
 import 'package:smart_swatcher/widgets/custom_appbar.dart';
 import 'package:smart_swatcher/widgets/custom_button.dart';
+import 'package:smart_swatcher/widgets/snackbars.dart';
 
 class ChooseCdl extends StatefulWidget {
   const ChooseCdl({super.key});
@@ -54,7 +56,18 @@ class _ChooseCdlState extends State<ChooseCdl> {
         toneProfile?.tones ?? const <String>[],
       );
     }
-    controller.loadFormulationConfig();
+    _loadConfig();
+  }
+
+  Future<void> _loadConfig() async {
+    await controller.loadFormulationConfig();
+    if (!mounted) return;
+    setState(() {
+      selectedToneIds = FormulationDraftValidator.reconcileToneIds(
+        selectedToneIds,
+        _toneOptions,
+      );
+    });
   }
 
   List<Map<String, dynamic>> get _levelOptions {
@@ -107,12 +120,33 @@ class _ChooseCdlState extends State<ChooseCdl> {
       level: selectedLevel,
     );
 
-    wizardData['desiredLevel'] = selectedLevel;
-    wizardData['toneProfile'] = toneProfile.toJson();
-    wizardData['desiredToneProfile'] = toneProfile.toJson();
-    wizardData['desiredTone'] = controller.composeLegacyTone(toneProfile);
-    wizardData['formulationType'] =
-        wizardData['formulationType'] ?? 'color_formulation';
+    final draft = FormulationDraft(
+      folderId: wizardData['folderId']?.toString() ?? '',
+      assetReference:
+          wizardData['assetId']?.toString() ??
+          wizardData['imageUrl']?.toString() ??
+          '',
+      naturalBaseLevel:
+          int.tryParse(wizardData['naturalBaseLevel']?.toString() ?? '') ?? 0,
+      greyPercentage:
+          int.tryParse(wizardData['greyPercentage']?.toString() ?? '') ?? 0,
+      desiredLevel: selectedLevel,
+      desiredToneProfile: toneProfile,
+      formulationType:
+          wizardData['formulationType']?.toString() ?? 'color_formulation',
+    );
+    final validationErrors = FormulationDraftValidator.validate(draft);
+    if (validationErrors.isNotEmpty) {
+      CustomSnackBar.failure(message: validationErrors.first);
+      return;
+    }
+
+    wizardData
+      ..['desiredLevel'] = draft.desiredLevel
+      ..['desiredToneProfile'] = draft.desiredToneProfile!.toJson()
+      ..['formulationType'] = draft.formulationType
+      ..['toneProfile'] = toneProfile.toJson()
+      ..['desiredTone'] = controller.composeLegacyTone(toneProfile);
 
     controller.getPreview(wizardData);
   }
@@ -202,15 +236,7 @@ class _ChooseCdlState extends State<ChooseCdl> {
                       onTap: () {
                         setState(() {
                           selectedToneFamily = familyId;
-                          selectedToneIds =
-                              selectedToneIds
-                                  .where(
-                                    (toneId) => _toneOptions.any(
-                                      (tone) =>
-                                          tone['id']?.toString() == toneId,
-                                    ),
-                                  )
-                                  .toList();
+                          selectedToneIds = <String>[];
                         });
                       },
                     );
@@ -365,14 +391,10 @@ class _ChooseCdlState extends State<ChooseCdl> {
       onTap: () {
         setState(() {
           selectedLevel = level;
-          selectedToneIds =
-              selectedToneIds
-                  .where(
-                    (toneId) => controller
-                        .toneOptionsForLevel(level, family: selectedToneFamily)
-                        .any((tone) => tone['id']?.toString() == toneId),
-                  )
-                  .toList();
+          selectedToneIds = FormulationDraftValidator.reconcileToneIds(
+            selectedToneIds,
+            controller.toneOptionsForLevel(level, family: selectedToneFamily),
+          );
         });
       },
       child: Container(

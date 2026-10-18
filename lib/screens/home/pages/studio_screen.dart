@@ -86,10 +86,10 @@ class _StudioScreenState extends State<StudioScreen>
     }
 
     if (path.startsWith('/')) {
-      return '${AppConstants.BASE_URL}$path';
+      return '${AppConstants.MEDIA_BASE_URL}$path';
     }
 
-    return '${AppConstants.BASE_URL}/$path';
+    return '${AppConstants.MEDIA_BASE_URL}/$path';
   }
 
   @override

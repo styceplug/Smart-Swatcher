@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,7 +15,8 @@ import '../models/formulation_model.dart';
 import '../routes/routes.dart';
 import '../widgets/snackbars.dart';
 
-class ClientFolderController extends GetxController {
+class ClientFolderController extends GetxController
+    with WidgetsBindingObserver {
   final FolderRepo repo = Get.find<FolderRepo>();
 
   GlobalLoaderController loader = Get.find<GlobalLoaderController>();
@@ -34,6 +36,10 @@ class ClientFolderController extends GetxController {
   final Rxn<Map<String, dynamic>> formulationConfig =
       Rxn<Map<String, dynamic>>();
   final isLoadingFormulationConfig = false.obs;
+  bool _appIsActive = true;
+  int _predictionTrackingGeneration = 0;
+  int _predictionRunSequence = 0;
+  final Map<String, int> _predictionRunTokens = <String, int>{};
 
   void resetFormulationDraft() {
     clientImage.value = null;
@@ -43,9 +49,39 @@ class ClientFolderController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     if (_hasSessionContext) {
       refreshAfterAuthChange();
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final wasActive = _appIsActive;
+    _appIsActive = state == AppLifecycleState.resumed;
+    if (!_appIsActive) {
+      _predictionTrackingGeneration++;
+      _predictionRunTokens.clear();
+      refreshingPredictionIds.clear();
+      return;
+    }
+
+    if (!wasActive) {
+      unawaited(
+        _refreshPredictionStates([
+          ...formulationsList,
+          ...recentFormulations,
+          ...allFormulations,
+        ]),
+      );
+    }
+  }
+
+  @override
+  void onClose() {
+    _predictionTrackingGeneration++;
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
   }
 
   bool get _hasSessionContext {
@@ -310,9 +346,15 @@ class ClientFolderController extends GetxController {
     }
 
     refreshingPredictionIds.add(formulationId);
+    final generation = _predictionTrackingGeneration;
+    final runToken = ++_predictionRunSequence;
+    _predictionRunTokens[formulationId] = runToken;
 
     try {
       for (int attempt = 0; attempt < 90; attempt++) {
+        if (!_appIsActive || generation != _predictionTrackingGeneration) {
+          break;
+        }
         final formulation = await _fetchFormulationById(
           formulationId,
           refreshPrediction: true,
@@ -327,11 +369,8 @@ class ClientFolderController extends GetxController {
           final waitSeconds =
               retryAt == null
                   ? 10
-                  : retryAt
-                      .difference(DateTime.now())
-                      .inSeconds
-                      .clamp(4, 60);
-          await Future.delayed(Duration(seconds: waitSeconds));
+                  : retryAt.difference(DateTime.now()).inSeconds.clamp(4, 60);
+          await _predictionDelay(Duration(seconds: waitSeconds), generation);
           continue;
         }
 
@@ -344,13 +383,21 @@ class ClientFolderController extends GetxController {
           break;
         }
 
-        await Future.delayed(const Duration(seconds: 4));
+        await _predictionDelay(const Duration(seconds: 4), generation);
       }
     } catch (e) {
       print('Prediction tracking error: $e');
     } finally {
-      refreshingPredictionIds.remove(formulationId);
+      if (_predictionRunTokens[formulationId] == runToken) {
+        _predictionRunTokens.remove(formulationId);
+        refreshingPredictionIds.remove(formulationId);
+      }
     }
+  }
+
+  Future<void> _predictionDelay(Duration duration, int generation) async {
+    await Future<void>.delayed(duration);
+    if (!_appIsActive || generation != _predictionTrackingGeneration) return;
   }
 
   Future<void> getPreview(Map<String, dynamic> requestData) async {
@@ -531,28 +578,36 @@ class ClientFolderController extends GetxController {
   }
 
   Future<void> pickImage(ImageSource source) async {
-    final pickedFile = await ImagePicker().pickImage(
-      source: source,
-      imageQuality: 88,
-      maxWidth: 2200,
-      maxHeight: 2200,
-      requestFullMetadata: false,
-    );
-    if (pickedFile != null) {
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 100,
+        requestFullMetadata: false,
+      );
+      if (pickedFile == null) return;
+
+      clientImage.value = null;
       clientImage.value = await _normalizeFormulationImage(
         File(pickedFile.path),
+      );
+    } catch (error) {
+      clientImage.value = null;
+      print('Formulation image selection error: $error');
+      CustomSnackBar.failure(
+        message:
+            'This photo could not be prepared safely. Please choose another image.',
       );
     }
   }
 
   Future<File> _normalizeFormulationImage(File sourceFile) async {
-    try {
-      final path = sourceFile.path;
-      final extensionIndex = path.lastIndexOf('.');
-      final basePath =
-          extensionIndex == -1 ? path : path.substring(0, extensionIndex);
-      final targetPath = '${basePath}_normalized.jpg';
+    final path = sourceFile.path;
+    final extensionIndex = path.lastIndexOf('.');
+    final basePath =
+        extensionIndex == -1 ? path : path.substring(0, extensionIndex);
+    final targetPath = '${basePath}_normalized.jpg';
 
+    try {
       final compressedFile = await FlutterImageCompress.compressAndGetFile(
         sourceFile.absolute.path,
         targetPath,
@@ -565,13 +620,17 @@ class ClientFolderController extends GetxController {
       );
 
       if (compressedFile != null) {
-        return File(compressedFile.path);
+        final normalized = File(compressedFile.path);
+        if (await normalized.exists() && await normalized.length() > 0) {
+          return normalized;
+        }
       }
     } catch (e) {
       print('Formulation image normalization error: $e');
+      rethrow;
     }
 
-    return sourceFile;
+    throw const FileSystemException('Image normalization returned no output.');
   }
 
   Future<void> uploadAndNext() async {

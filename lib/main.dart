@@ -8,6 +8,7 @@ import 'package:smart_swatcher/utils/dimensions.dart';
 import 'package:smart_swatcher/widgets/app_loading_overlay.dart';
 import 'package:smart_swatcher/widgets/country_state_dropdown.dart';
 
+import 'config/app_environment.dart';
 import 'helpers/dependencies.dart' as version_service;
 import 'helpers/dependencies.dart' as dep;
 import 'helpers/global_loader_controller.dart';
@@ -15,6 +16,7 @@ import 'helpers/push_notification.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppEnvironment.validate();
   /*  SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.deepOrange,

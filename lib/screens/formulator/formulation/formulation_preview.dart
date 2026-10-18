@@ -24,7 +24,8 @@ class FormulationPreview extends StatefulWidget {
   State<FormulationPreview> createState() => _FormulationPreviewState();
 }
 
-class _FormulationPreviewState extends State<FormulationPreview> {
+class _FormulationPreviewState extends State<FormulationPreview>
+    with WidgetsBindingObserver {
   final ClientFolderController controller = Get.find<ClientFolderController>();
 
   Map<String, dynamic> inputs = {};
@@ -33,7 +34,9 @@ class _FormulationPreviewState extends State<FormulationPreview> {
   String formulationType = 'color_formulation';
   String? formulationId;
   Timer? _predictionRefreshTimer;
+  bool _predictionRefreshInFlight = false;
   bool _isRetryingPrediction = false;
+  bool _isForeground = true;
 
   bool get isCorrection => formulationType == 'color_correction';
   bool get isSavedFormulation =>
@@ -63,6 +66,7 @@ class _FormulationPreviewState extends State<FormulationPreview> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _hydrateFromArguments();
     if (isSavedFormulation && isPredictionActive) {
       _startPredictionRefresh();
@@ -71,8 +75,22 @@ class _FormulationPreviewState extends State<FormulationPreview> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _predictionRefreshTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isForeground = state == AppLifecycleState.resumed;
+    if (!_isForeground) {
+      _predictionRefreshTimer?.cancel();
+      _predictionRefreshTimer = null;
+      return;
+    }
+    if (isSavedFormulation && isPredictionActive) {
+      _startPredictionRefresh();
+    }
   }
 
   void _hydrateFromArguments() {
@@ -119,9 +137,7 @@ class _FormulationPreviewState extends State<FormulationPreview> {
       _applyFormulation(formulation);
     });
 
-    if (formulation.isPredictionActive) {
-      _startPredictionRefresh();
-    } else {
+    if (!formulation.isPredictionActive) {
       _predictionRefreshTimer?.cancel();
     }
   }
@@ -211,13 +227,29 @@ class _FormulationPreviewState extends State<FormulationPreview> {
   }
 
   void _startPredictionRefresh() {
-    if (!isSavedFormulation) {
+    if (!_isForeground || !isSavedFormulation || !isPredictionActive) {
       return;
     }
 
-    _predictionRefreshTimer?.cancel();
-    _predictionRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      _refreshSavedFormulation(refreshPrediction: true);
+    if (_predictionRefreshInFlight ||
+        (_predictionRefreshTimer?.isActive ?? false)) {
+      return;
+    }
+
+    _predictionRefreshTimer = Timer(const Duration(seconds: 4), () async {
+      _predictionRefreshTimer = null;
+      if (!mounted || _predictionRefreshInFlight) return;
+
+      _predictionRefreshInFlight = true;
+      try {
+        await _refreshSavedFormulation(refreshPrediction: true);
+      } finally {
+        _predictionRefreshInFlight = false;
+      }
+
+      if (mounted && _isForeground && isPredictionActive) {
+        _startPredictionRefresh();
+      }
     });
   }
 
@@ -301,7 +333,7 @@ class _FormulationPreviewState extends State<FormulationPreview> {
         'longDescription': description,
       },
       'resultData': outputs,
-      'logicVersion': 'formulation-engine-v3-docs',
+      'logicVersion': 'formulation-engine-v4-safety',
     };
 
     if (isCorrection) {

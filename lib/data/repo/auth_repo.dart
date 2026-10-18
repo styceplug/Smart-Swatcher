@@ -114,7 +114,9 @@ class AuthRepo extends GetxService {
   }
 
   Future<Response> updateProfilePicture(File file) async {
-    final uri = Uri.parse('${AppConstants.BASE_URL}/api/media/profile-picture');
+    final uri = Uri.parse(
+      '${AppConstants.UPLOAD_BASE_URL}/api/media/profile-picture',
+    );
     var request = http.MultipartRequest('POST', uri);
 
     var multipartFile = await http.MultipartFile.fromPath('file', file.path);
@@ -135,9 +137,7 @@ class AuthRepo extends GetxService {
   }
 
   Future<StylistModel?> loadStylistProfile() async {
-    String? stylistJson = await sharedPreferences.getString(
-      AppConstants.STYLIST_KEY,
-    );
+    String? stylistJson = sharedPreferences.getString(AppConstants.STYLIST_KEY);
     if (stylistJson == null) return null;
     return StylistModel.fromJson(jsonDecode(stylistJson));
   }
@@ -151,9 +151,7 @@ class AuthRepo extends GetxService {
   }
 
   Future<CompanyModel?> loadCompanyProfile() async {
-    String? companyJson = await sharedPreferences.getString(
-      AppConstants.COMPANY_KEY,
-    );
+    String? companyJson = sharedPreferences.getString(AppConstants.COMPANY_KEY);
     if (companyJson == null) return null;
     return CompanyModel.fromJson(jsonDecode(companyJson));
   }

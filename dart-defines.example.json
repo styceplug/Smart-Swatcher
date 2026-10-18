@@ -1,0 +1,7 @@
+{
+  "APP_ENV": "development",
+  "API_BASE_URL": "http://10.0.2.2:4050",
+  "UPLOAD_BASE_URL": "http://10.0.2.2:4050",
+  "MEDIA_BASE_URL": "http://10.0.2.2:4050",
+  "WS_BASE_URL": "ws://10.0.2.2:4050"
+}

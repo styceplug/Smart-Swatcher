@@ -99,7 +99,7 @@ class PostModel {
     if (media.isNotEmpty) {
       String rawUrl = media.first.url;
       if (rawUrl.startsWith('/')) {
-        return '${AppConstants.BASE_URL}$rawUrl';
+        return '${AppConstants.MEDIA_BASE_URL}$rawUrl';
       }
       return rawUrl;
     }
@@ -232,7 +232,7 @@ class PostFormula {
     final preferred = predictionImageUrl;
     if (preferred != null && preferred.trim().isNotEmpty) {
       return preferred.startsWith('/')
-          ? '${AppConstants.BASE_URL}$preferred'
+          ? '${AppConstants.MEDIA_BASE_URL}$preferred'
           : preferred;
     }
 
@@ -242,7 +242,7 @@ class PostFormula {
     }
 
     return fallback.startsWith('/')
-        ? '${AppConstants.BASE_URL}$fallback'
+        ? '${AppConstants.MEDIA_BASE_URL}$fallback'
         : fallback;
   }
 
@@ -330,7 +330,7 @@ class Author {
 
     String rawUrl = profileImageUrl!;
     if (rawUrl.startsWith('/')) {
-      return '${AppConstants.BASE_URL}$rawUrl';
+      return '${AppConstants.MEDIA_BASE_URL}$rawUrl';
     }
     return rawUrl;
   }
@@ -352,7 +352,7 @@ class MediaItem {
 
     // FIX: Automatically prepend Base URL if relative
     if (rawUrl.startsWith('/')) {
-      rawUrl = '${AppConstants.BASE_URL}$rawUrl';
+      rawUrl = '${AppConstants.MEDIA_BASE_URL}$rawUrl';
     }
 
     return MediaItem(
