@@ -19,15 +19,12 @@ flutter run --dart-define-from-file=dart-defines.json
 ```
 
 Production builds must use `APP_ENV=production`, HTTPS for all HTTP endpoints,
-and WSS for WebSockets. A production example is:
+and WSS for WebSockets. The checked-in production configuration targets the
+Smart Swatcher API, owned uploads/media, and realtime endpoint:
 
 ```sh
 flutter build appbundle --release \
-  --dart-define=APP_ENV=production \
-  --dart-define=API_BASE_URL=https://api.example.com \
-  --dart-define=UPLOAD_BASE_URL=https://uploads.example.com \
-  --dart-define=MEDIA_BASE_URL=https://media.example.com \
-  --dart-define=WS_BASE_URL=wss://api.example.com
+  --dart-define-from-file=dart-defines.production.json
 ```
 
 ## Android signing
