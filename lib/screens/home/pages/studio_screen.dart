@@ -13,6 +13,14 @@ import '../../../widgets/advert_card.dart';
 import '../../../widgets/app_cached_network_image.dart';
 import '../../../widgets/reference_card.dart';
 
+// Was hardcoded to "Afternoon" at every hour.
+String _greeting() {
+  final hour = DateTime.now().hour;
+  if (hour < 12) return 'Morning';
+  if (hour < 17) return 'Afternoon';
+  return 'Evening';
+}
+
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key});
 
@@ -115,7 +123,7 @@ class _StudioScreenState extends State<StudioScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Afternoon ${authController.stylistProfile.value?.fullName?.capitalize}',
+                          '${_greeting()} ${authController.stylistProfile.value?.fullName?.capitalize ?? ''}'.trim(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.left,

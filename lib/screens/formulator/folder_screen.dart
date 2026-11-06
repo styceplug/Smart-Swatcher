@@ -131,17 +131,67 @@ class _FolderScreenState extends State<FolderScreen> {
           _infoRow('Email Address', folder.clientEmail ?? ''),
           _infoRow('Date of Birth', dob),
           _infoRow('Appointment Date', appointment),
-          _infoRow('Consent Status', folder.consentStatus ?? ''),
-          _infoRow('Last Consent', folder.consentStatus ?? ''),
+          _infoRow('Consent Status', _consentLabel(folder.consentStatus)),
+          // Used to repeat the consent status; the API sends lastConsentedAt.
+          _infoRow('Last Consent', _formatDateTime(folder.lastConsentedAt)),
           SizedBox(height: Dimensions.height20),
           CustomButton(
             text: 'Schedule Appointment',
-            onPressed: () {},
-            isDisabled: folder.consentStatus != 'approved',
+            onPressed: _scheduleAppointment,
+            isLoading: _isScheduling,
+            // A waived patch test clears the client for an appointment the
+            // same way an approved one does.
+            isDisabled:
+                _isScheduling ||
+                !const {'approved', 'waived'}.contains(folder.consentStatus),
           ),
         ],
       ),
     );
+  }
+
+  bool _isScheduling = false;
+
+  String _consentLabel(String? status) {
+    switch (status) {
+      case 'approved':
+        return 'Approved';
+      case 'waived':
+        return 'Waived';
+      case 'pending':
+        return 'Pending';
+      case 'not_asked':
+        return 'Not requested';
+      default:
+        return status ?? '';
+    }
+  }
+
+  String _formatDateTime(String? raw) {
+    final parsed = raw == null ? null : DateTime.tryParse(raw);
+    if (parsed == null) return 'N/A';
+    return DateFormat('MMM d, yyyy').format(parsed.toLocal());
+  }
+
+  Future<void> _scheduleAppointment() async {
+    final now = DateTime.now();
+    final current = DateTime.tryParse(folder.appointmentDate ?? '');
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current != null && current.isAfter(now) ? current : now,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _isScheduling = true);
+    final updated = await Get.find<ClientFolderController>()
+        .rescheduleAppointment(folder, picked);
+    if (!mounted) return;
+    setState(() {
+      _isScheduling = false;
+      if (updated != null) folder = updated;
+    });
   }
 
   Widget _infoRow(String label, String value) {

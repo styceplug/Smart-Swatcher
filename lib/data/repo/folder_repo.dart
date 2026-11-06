@@ -49,7 +49,17 @@ class FolderRepo {
   }
 
   Future<Response> createFolder(ClientFolderModel folder) async {
-    return await apiClient.postData(AppConstants.GET_FOLDERS, folder.toJson());
+    return await apiClient.postData(
+      AppConstants.CREATE_FOLDERS,
+      folder.toCreateJson(),
+    );
+  }
+
+  Future<Response> updateFolder(
+    String folderId,
+    Map<String, dynamic> body,
+  ) async {
+    return await apiClient.patchData('/api/folders/$folderId', body);
   }
 
   Future<Response> getFolders() async {

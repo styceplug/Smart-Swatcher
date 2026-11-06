@@ -44,6 +44,7 @@ class ClientFolderModel {
   bool? setReminder;
   String? consentStatus;
   bool? shouldSendConsent;
+  String? lastConsentedAt;
   String? createdAt;
   String? updatedAt;
 
@@ -60,6 +61,7 @@ class ClientFolderModel {
     this.setReminder,
     this.consentStatus,
     this.shouldSendConsent,
+    this.lastConsentedAt,
     this.createdAt,
     this.updatedAt,
   });
@@ -92,6 +94,24 @@ class ClientFolderModel {
     };
   }
 
+  /// Body for POST /api/folders: only what the client form filled in. The
+  /// server assigns id, owner, consent status and timestamps, so sending them
+  /// as nulls was just noise.
+  Map<String, dynamic> toCreateJson() {
+    final body = <String, dynamic>{
+      "clientName": clientName,
+      "clientEmail": clientEmail,
+      "clientPhone": clientPhone,
+      "dateOfBirth": dateOfBirth,
+      "appointmentDate": appointmentDate,
+      "profileImageUrl": profileImageUrl,
+      "setReminder": setReminder,
+      "shouldSendConsent": shouldSendConsent,
+    };
+    body.removeWhere((_, value) => value == null);
+    return body;
+  }
+
   factory ClientFolderModel.fromJson(Map<String, dynamic> json) {
     return ClientFolderModel(
       id: json['id'],
@@ -107,6 +127,7 @@ class ClientFolderModel {
       setReminder: json['setReminder'],
       consentStatus: json['consentStatus'],
       shouldSendConsent: json['shouldSendConsent'],
+      lastConsentedAt: json['lastConsentedAt'],
       createdAt: json['createdAt'],
       updatedAt: json['updatedAt'],
     );

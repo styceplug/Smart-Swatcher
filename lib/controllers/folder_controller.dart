@@ -1071,6 +1071,49 @@ class ClientFolderController extends GetxController
     return response.statusText ?? 'Upload failed';
   }
 
+  /// Sets a new appointment date on a client folder. Returns the updated
+  /// folder, or null when the request failed (a snackbar explains why).
+  Future<ClientFolderModel?> rescheduleAppointment(
+    ClientFolderModel folder,
+    DateTime date,
+  ) async {
+    final folderId = folder.id;
+    if (folderId == null || folderId.isEmpty) return null;
+
+    final day =
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+
+    try {
+      final response = await repo.updateFolder(folderId, {
+        'appointmentDate': day,
+        'setReminder': true,
+      });
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final json =
+            response.body is Map && response.body['folder'] is Map
+                ? Map<String, dynamic>.from(response.body['folder'])
+                : {...folder.toJson(), 'appointmentDate': day};
+        final updated = ClientFolderModel.fromJson(json);
+        final index = foldersList.indexWhere((item) => item.id == folderId);
+        if (index != -1) foldersList[index] = updated;
+        if (currentFolder.value?.id == folderId) currentFolder.value = updated;
+        CustomSnackBar.success(message: 'Appointment scheduled');
+        return updated;
+      }
+      final message =
+          response.body is Map
+              ? response.body['message']?.toString()
+              : response.statusText;
+      CustomSnackBar.failure(message: message ?? 'Could not schedule appointment');
+      return null;
+    } catch (error) {
+      CustomSnackBar.failure(message: 'Could not schedule appointment');
+      return null;
+    }
+  }
+
   Future<bool> deleteFormulation(String formulationId) async {
     if (formulationId.trim().isEmpty) {
       return false;
