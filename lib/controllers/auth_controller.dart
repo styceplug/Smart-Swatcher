@@ -468,11 +468,12 @@ class AuthController extends GetxController {
         currentAccountType.value = AccountType.stylist;
         await saveStylistProfile(model);
         _fillStylistForm();
-      } else {
+      } else if (_isSessionRejection(response)) {
         stylistProfile.value = null;
       }
+      // Network / server errors keep the cached profile so an offline launch
+      // doesn't log the user out.
     } catch (e) {
-      stylistProfile.value = null;
       debugPrint('getProfile error: $e');
     } finally {
       _loader.hideLoader();
@@ -489,11 +490,12 @@ class AuthController extends GetxController {
         currentAccountType.value = AccountType.company;
         await saveCompanyProfile(model);
         _fillCompanyForm();
-      } else {
+      } else if (_isSessionRejection(response)) {
         companyProfile.value = null;
       }
+      // Network / server errors keep the cached profile so an offline launch
+      // doesn't log the user out.
     } catch (e) {
-      companyProfile.value = null;
       debugPrint('getCompanyProfile error: $e');
     } finally {
       _loader.hideLoader();
@@ -789,6 +791,45 @@ class AuthController extends GetxController {
     }
   }
 
+  // ─── Password ────────────────────────────────────────────────────────────────
+
+  bool get isCompanySession =>
+      currentAccountType.value == AccountType.company ||
+      (currentAccountType.value == null && companyProfile.value != null);
+
+  /// Returns true when the password was changed.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _loader.showLoader();
+    try {
+      final response = await authRepo.changePassword(
+        isCompany: isCompanySession,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        CustomSnackBar.success(
+          message: _extractSuccessMessage(response) ?? 'Password updated',
+        );
+        return true;
+      }
+      CustomSnackBar.failure(
+        message:
+            response.statusCode == 401
+                ? 'Your current password is incorrect'
+                : _extractErrorMessage(response),
+      );
+      return false;
+    } catch (e) {
+      CustomSnackBar.failure(message: 'Could not change password');
+      return false;
+    } finally {
+      _loader.hideLoader();
+    }
+  }
+
   // ─── Session ─────────────────────────────────────────────────────────────────
 
   Future<void> logout() async {
@@ -823,6 +864,29 @@ class AuthController extends GetxController {
   }
 
   // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+  bool _isSessionRejection(Response response) {
+    final code = response.statusCode;
+    return code == 401 || code == 403 || code == 404;
+  }
+
+  /// Whether a bearer token is available to authenticate profile requests.
+  bool get hasSessionToken => authRepo.hasSessionToken;
+
+  /// Account type implied by the cached profile from the last session.
+  Future<AccountType?> cachedAccountType() async {
+    if (await authRepo.loadCompanyProfile() != null) return AccountType.company;
+    if (await authRepo.loadStylistProfile() != null) return AccountType.stylist;
+    return null;
+  }
+
+  /// Wipe a session the server no longer accepts, without navigating.
+  Future<void> clearRejectedSession() async {
+    await authRepo.clearSharedData();
+    pendingOtpFlow.value = null;
+    stylistProfile.value = null;
+    companyProfile.value = null;
+  }
 
   /// Extract a human-readable error message from a [Response].
   String _extractErrorMessage(Response response) {

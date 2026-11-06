@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 
-import '../../../routes/routes.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/dimensions.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_textfield.dart';
+import '../../../widgets/snackbars.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -16,6 +15,29 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final TextEditingController emailController = TextEditingController();
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    super.dispose();
+  }
+
+  // TODO: call the reset endpoint once the backend adds one. The API has no
+  // forgot/reset password route yet, so Continue used to just open the
+  // stylist login (for companies too).
+  void _submit() {
+    final email = emailController.text.trim();
+    if (!GetUtils.isEmail(email)) {
+      CustomSnackBar.failure(message: 'Enter a valid email address');
+      return;
+    }
+    CustomSnackBar.failure(
+      message:
+          "Password reset isn't available in the app yet. Please contact the Smart Swatcher team.",
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,16 +86,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
                 SizedBox(height: Dimensions.height50),
                 CustomTextField(
+                  controller: emailController,
                   hintText: 'Email Address',
                   labelText: 'Email Address',
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
                 ),
 
                 SizedBox(height: Dimensions.height20),
                 CustomButton(
                   text: 'Continue',
-                  onPressed: () {
-                    Get.toNamed(AppRoutes.stylistLoginScreen);
-                  },
+                  onPressed: _submit,
                   backgroundColor: AppColors.primary5,
                 ),
                 SizedBox(height: Dimensions.height20),

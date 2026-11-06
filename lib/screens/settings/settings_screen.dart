@@ -37,52 +37,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'ACCESS & RESOURCES',
-                style: TextStyle(
-                  fontSize: Dimensions.font16,
-                  fontWeight: FontWeight.w400,
-                  fontFamily: 'Poppins',
-                  color: AppColors.grey5,
+              // Companies are always elite and have no resources hub, so the
+              // company settings in Figma start at Support.
+              if (!authController.isCompanySession) ...[
+                Text(
+                  'ACCESS & RESOURCES',
+                  style: TextStyle(
+                    fontSize: Dimensions.font16,
+                    fontWeight: FontWeight.w400,
+                    fontFamily: 'Poppins',
+                    color: AppColors.grey5,
+                  ),
                 ),
-              ),
-              SizedBox(height: Dimensions.height10),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: Dimensions.width10,
-                  vertical: Dimensions.height10,
+                SizedBox(height: Dimensions.height10),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Dimensions.width10,
+                    vertical: Dimensions.height10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(Dimensions.radius15),
+                  ),
+                  child: Column(
+                    children: [
+                      ProfileOptionTile(
+                        leadingIcon: Iconsax.crown_1,
+                        title: 'Membership',
+                        onTap: () {
+                          Get.toNamed(AppRoutes.subscriptionPlansScreen);
+                        },
+                      ),
+                      ProfileOptionTile(
+                        leadingIcon: Iconsax.book,
+                        title: 'Resources hub',
+                        onTap: (){
+                          Get.toNamed(AppRoutes.referenceHubScreen);
+                        },
+                      ),
+                      ProfileOptionTile(
+                        leadingIcon: Icons.event,
+                        title: 'My Events',
+                        onTap: (){
+                          Get.toNamed(AppRoutes.myEventsScreen);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(Dimensions.radius15),
-                ),
-                child: Column(
-                  children: [
-                    ProfileOptionTile(
-                      leadingIcon: Iconsax.crown_1,
-                      title: 'Membership',
-                      onTap: () {
-                        Get.toNamed(AppRoutes.subscriptionPlansScreen);
-                      },
-                    ),
-                    ProfileOptionTile(
-                      leadingIcon: Iconsax.book,
-                      title: 'Resources hub',
-                      onTap: (){
-                        Get.toNamed(AppRoutes.referenceHubScreen);
-                      },
-                    ),
-                    ProfileOptionTile(
-                      leadingIcon: Icons.event,
-                      title: 'My Events',
-                      onTap: (){
-                        Get.toNamed(AppRoutes.myEventsScreen);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: Dimensions.height50),
+                SizedBox(height: Dimensions.height50),
+              ],
               Text(
                 'SUPPORT',
                 style: TextStyle(
@@ -109,11 +113,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: 'FAQ',
                       onTap: (){Get.toNamed(AppRoutes.faqScreen);},
                     ),
-                    ProfileOptionTile(
-                      leadingIcon: Iconsax.call,
-                      title: 'Help Center',
-                      onTap: (){},
-                    ),
+                    // Help Center is in Figma but there is no support channel
+                    // (email, chat or URL) to open yet; hidden instead of a
+                    // dead tap.
                   ],
                 ),
               ),
@@ -187,7 +189,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     ProfileOptionTile(
                       leadingIcon: Icons.person_add_disabled,
-                      title: 'Blocked Accounts',
+                      title: 'Blocked account',
                       onTap: (){
                         Get.toNamed(AppRoutes.blockedAccountScreen);
                       },

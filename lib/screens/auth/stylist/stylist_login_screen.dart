@@ -11,6 +11,8 @@ import '../../../widgets/custom_appbar.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_textfield.dart';
 
+const bool _socialLoginEnabled = false;
+
 class StylistLoginScreen extends StatefulWidget {
   const StylistLoginScreen({super.key});
 
@@ -139,63 +141,67 @@ class _StylistLoginScreenState extends State<StylistLoginScreen> {
                     backgroundColor: AppColors.primary5,
                   ),
                   SizedBox(height: Dimensions.height50),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Container(
-                          margin: EdgeInsets.only(right: Dimensions.width20),
-                          width: Dimensions.screenWidth,
-                          height: Dimensions.height5 / Dimensions.height10,
-                          color: AppColors.grey4,
+                  // Apple and Google buttons had empty onPressed handlers. Hidden until
+                  // social sign-in is wired (the API already takes authProvider).
+                  if (_socialLoginEnabled) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Container(
+                            margin: EdgeInsets.only(right: Dimensions.width20),
+                            width: Dimensions.screenWidth,
+                            height: Dimensions.height5 / Dimensions.height10,
+                            color: AppColors.grey4,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Log in with',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.grey4,
+                        Text(
+                          'Log in with',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            color: AppColors.grey4,
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: Container(
-                          margin: EdgeInsets.only(left: Dimensions.width20),
+                        Expanded(
+                          child: Container(
+                            margin: EdgeInsets.only(left: Dimensions.width20),
               
-                          width: Dimensions.screenWidth,
-                          height: Dimensions.height5 / Dimensions.height10,
-                          color: AppColors.grey4,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: Dimensions.height30),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomButton(
-                          text: '',
-                          onPressed: () {},
-                          icon: Image.asset(
-                            AppConstants.getPngAsset('apple-icon'),
-                            scale: 2,
+                            width: Dimensions.screenWidth,
+                            height: Dimensions.height5 / Dimensions.height10,
+                            color: AppColors.grey4,
                           ),
-                          backgroundColor: AppColors.primary1,
                         ),
-                      ),
-                      SizedBox(width: Dimensions.width20),
-                      Expanded(
-                        child: CustomButton(
-                          text: '',
-                          onPressed: () {},
-                          icon: Image.asset(
-                            AppConstants.getPngAsset('google-icon'),
-                            scale: 2,
+                      ],
+                    ),
+                    SizedBox(height: Dimensions.height30),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CustomButton(
+                            text: '',
+                            onPressed: () {},
+                            icon: Image.asset(
+                              AppConstants.getPngAsset('apple-icon'),
+                              scale: 2,
+                            ),
+                            backgroundColor: AppColors.primary1,
                           ),
-                          backgroundColor: AppColors.primary1,
                         ),
-                      ),
-                    ],
-                  ),
+                        SizedBox(width: Dimensions.width20),
+                        Expanded(
+                          child: CustomButton(
+                            text: '',
+                            onPressed: () {},
+                            icon: Image.asset(
+                              AppConstants.getPngAsset('google-icon'),
+                              scale: 2,
+                            ),
+                            backgroundColor: AppColors.primary1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   SizedBox(height: Dimensions.height30),
                   InkWell(
                     onTap: () {

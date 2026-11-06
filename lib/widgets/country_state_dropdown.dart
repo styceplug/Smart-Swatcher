@@ -159,7 +159,7 @@ class _CountryStateState extends State<CountryState> {
               label: 'Country',
               value: selectedCountryValue,
               hintText: 'Search country',
-              icon: Icons.public_rounded,
+              icon: Icons.keyboard_arrow_down_rounded,
               onTap: () async {
                 final selected = await _showSelectionSheet(
                   context,
@@ -182,7 +182,7 @@ class _CountryStateState extends State<CountryState> {
                   selectedCountryValue == null
                       ? 'Select country first'
                       : 'Search state',
-              icon: Icons.location_on_outlined,
+              icon: Icons.keyboard_arrow_down_rounded,
               enabled: selectedCountryValue != null && stateNames.isNotEmpty,
               onTap: () async {
                 if (selectedCountryValue == null || stateNames.isEmpty) {
@@ -265,7 +265,7 @@ class _CountryDropdownState extends State<CountryDropdown> {
           label: 'Country',
           value: selectedCountryValue,
           hintText: 'Search country',
-          icon: Icons.public_rounded,
+          icon: Icons.keyboard_arrow_down_rounded,
           onTap: () async {
             final selected = await _showSelectionSheet(
               context,
@@ -330,82 +330,57 @@ class _SearchSelectorField extends StatelessWidget {
     final theme = Theme.of(context);
     final decorationTheme = theme.inputDecorationTheme;
     final hasValue = value != null && value!.trim().isNotEmpty;
+    final textColor = theme.textTheme.bodyLarge?.color ?? AppColors.black1;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
+    // Mirrors CustomTextField so both render at the same height and style.
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      behavior: HitTestBehavior.opaque,
+      child: InputDecorator(
+        isEmpty: !hasValue,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(
+            color: theme.hintColor,
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.w500,
+          ),
+          hintText: hintText,
+          hintStyle: TextStyle(
+            color: theme.hintColor,
             fontFamily: 'Poppins',
             fontSize: Dimensions.font14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.black1,
+            fontWeight: FontWeight.w400,
+          ),
+          suffixIcon: Icon(
+            icon,
+            color: enabled ? AppColors.primary4 : AppColors.grey4,
+          ),
+          contentPadding: decorationTheme.contentPadding,
+          filled: decorationTheme.filled,
+          fillColor:
+              enabled
+                  ? decorationTheme.fillColor
+                  : AppColors.grey2.withValues(alpha: 0.55),
+          border: decorationTheme.border,
+          enabledBorder: decorationTheme.enabledBorder,
+          disabledBorder: decorationTheme.enabledBorder,
+          focusedBorder: decorationTheme.focusedBorder,
+          errorBorder: decorationTheme.errorBorder,
+          focusedErrorBorder: decorationTheme.focusedErrorBorder,
+        ),
+        child: Text(
+          hasValue ? value! : '',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: textColor,
+            fontFamily: 'Poppins',
+            fontSize: Dimensions.font15,
+            fontWeight: FontWeight.w500,
           ),
         ),
-        SizedBox(height: Dimensions.height8),
-        InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(Dimensions.radius20),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              filled: decorationTheme.filled,
-              fillColor:
-                  enabled
-                      ? decorationTheme.fillColor
-                      : AppColors.grey2.withValues(alpha: 0.55),
-              contentPadding: decorationTheme.contentPadding,
-              prefixIcon: Icon(icon, color: AppColors.primary4),
-              suffixIcon: Icon(
-                Icons.search_rounded,
-                color: enabled ? AppColors.primary4 : AppColors.grey4,
-              ),
-              border: decorationTheme.border,
-              enabledBorder: decorationTheme.enabledBorder,
-              focusedBorder: decorationTheme.focusedBorder,
-              errorBorder: decorationTheme.errorBorder,
-              focusedErrorBorder: decorationTheme.focusedErrorBorder,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    hasValue ? value! : hintText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: Dimensions.font15,
-                      fontWeight: hasValue ? FontWeight.w500 : FontWeight.w400,
-                      color: hasValue ? AppColors.black1 : theme.hintColor,
-                    ),
-                  ),
-                ),
-                if (enabled)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Dimensions.width10,
-                      vertical: Dimensions.height5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary1,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      'Search',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: Dimensions.font12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary5,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -449,6 +424,7 @@ class _SelectionSheetState extends State<_SelectionSheet> {
             .toList();
 
     return SafeArea(
+      bottom: false,
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.78,
@@ -549,7 +525,8 @@ class _SelectionSheetState extends State<_SelectionSheet> {
                               Dimensions.width20,
                               0,
                               Dimensions.width20,
-                              Dimensions.height30,
+                              Dimensions.height30 +
+                                  MediaQuery.of(context).padding.bottom,
                             ),
                             itemBuilder: (context, index) {
                               final item = filteredItems[index];
@@ -566,14 +543,18 @@ class _SelectionSheetState extends State<_SelectionSheet> {
                                   Dimensions.radius20,
                                 ),
                                 child: ListTile(
+                                  dense: true,
+                                  visualDensity: const VisualDensity(
+                                    vertical: -2,
+                                  ),
+                                  minVerticalPadding: 0,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
-                                      Dimensions.radius20,
+                                      Dimensions.radius15,
                                     ),
                                   ),
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: Dimensions.width15,
-                                    vertical: Dimensions.height5,
                                   ),
                                   title: Text(
                                     item,
@@ -602,8 +583,7 @@ class _SelectionSheetState extends State<_SelectionSheet> {
                               );
                             },
                             separatorBuilder:
-                                (_, __) =>
-                                    SizedBox(height: Dimensions.height8),
+                                (_, __) => const SizedBox(height: 2),
                             itemCount: filteredItems.length,
                           ),
                 ),

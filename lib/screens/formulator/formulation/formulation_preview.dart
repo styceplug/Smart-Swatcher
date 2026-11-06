@@ -3,8 +3,10 @@ import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:smart_swatcher/controllers/folder_controller.dart';
+import 'package:smart_swatcher/helpers/formulation_summary.dart';
 import 'package:smart_swatcher/models/formulation_model.dart';
 import 'package:smart_swatcher/routes/routes.dart';
 import 'package:smart_swatcher/utils/app_constants.dart';
@@ -59,6 +61,22 @@ class _FormulationPreviewState extends State<FormulationPreview>
 
   String? get predictionErrorCode =>
       outputs['predictionErrorCode']?.toString().trim();
+
+  /// The engine marks plans it can't safely run in one sitting (e.g. lift
+  /// beyond four levels) as `executable: false` and explains why in `gates`.
+  /// Older saved records don't carry the flag, so missing means executable.
+  bool get isExecutable => outputs['executable'] != false;
+
+  List<String> get gateMessages {
+    final gates = outputs['gates'];
+    if (gates is! List) return const [];
+    return gates
+        .whereType<Map>()
+        .map((gate) => gate['message']?.toString().trim() ?? '')
+        .where((message) => message.isNotEmpty)
+        .toSet()
+        .toList();
+  }
 
   FormulationAnalysisModel? get previewAnalysis =>
       FormulationAnalysisModel.fromJsonLike(outputs['analysis']);
@@ -281,9 +299,35 @@ class _FormulationPreviewState extends State<FormulationPreview>
     }
   }
 
-  void _onSave() {
+  Future<void> _onSave() async {
     if (isSavedFormulation) {
       return;
+    }
+
+    if (!isExecutable) {
+      final proceed = await Get.dialog<bool>(
+        AlertDialog(
+          title: const Text('Not a single-session formula'),
+          content: Text(
+            [
+              ...gateMessages,
+              'There is no developer, ratio or step list for this plan. '
+                  'It will be saved as a draft for reassessment.',
+            ].join('\n\n'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(result: false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Get.back(result: true),
+              child: const Text('Save as draft'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
     }
 
     String? folderId = inputs['folderId']?.toString();
@@ -320,8 +364,10 @@ class _FormulationPreviewState extends State<FormulationPreview>
       'targetLevel': inputs['targetLevel'],
       'targetTone': inputs['targetTone'],
       'targetToneProfile': inputs['targetToneProfile'] ?? inputs['toneProfile'],
-      'developerVolume': outputs['developerVolume'] ?? 0,
-      'mixingRatio': outputs['mixingRatio'] ?? '1:1',
+      // Both are nullable on the API. Never fill in defaults here: a 0 vol /
+      // 1:1 placeholder reads like a real instruction to a stylist.
+      'developerVolume': outputs['developerVolume'],
+      'mixingRatio': outputs['mixingRatio'],
       'noteToStylist': outputs['noteToStylist'] ?? '',
       'longDescription': description,
       'steps': outputs['steps'] ?? [],
@@ -520,8 +566,8 @@ class _FormulationPreviewState extends State<FormulationPreview>
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             InkWell(
-              onTap: showShareModal,
-              child: const Icon(CupertinoIcons.share),
+              onTap: _copyFormula,
+              child: const Icon(CupertinoIcons.doc_on_doc),
             ),
             if (!isSavedFormulation) ...[
               SizedBox(width: Dimensions.width15),
@@ -697,6 +743,10 @@ class _FormulationPreviewState extends State<FormulationPreview>
                         ),
                       ),
                     ],
+                    if (!isExecutable) ...[
+                      SizedBox(height: Dimensions.height15),
+                      _GateWarning(messages: gateMessages),
+                    ],
                     SizedBox(height: Dimensions.height15),
                     FormulationAnalysisCard(
                       analysis: previewAnalysis,
@@ -809,74 +859,19 @@ class _FormulationPreviewState extends State<FormulationPreview>
     );
   }
 
-  void showShareModal() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Dimensions.radius15),
-        ),
-      ),
-      builder: (context) {
-        final icons = <IconData>[
-          Icons.add,
-          CupertinoIcons.share,
-          CupertinoIcons.link,
-        ];
-        final labels = <String>['Post', 'Share', 'Copy Link'];
-
-        return SizedBox(
-          height: MediaQuery.of(context).size.height * 0.4,
-          child: Padding(
-            padding: EdgeInsets.all(Dimensions.width20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isCorrection ? 'Color Correction' : 'Formulator',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Divider(),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: icons.length,
-                    itemBuilder: (context, index) {
-                      return InkWell(
-                        onTap: () {
-                          Get.back();
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: Dimensions.height15,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(icons[index]),
-                              SizedBox(width: Dimensions.width10),
-                              Text(
-                                labels[index],
-                                style: TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+  // Figma's sheet has Post, Share and Copy link, but there's no formula-post
+  // flow, share sheet plugin or public formulation link yet, and all three
+  // used to just close the sheet. Copying the formula as text is the part
+  // that works today.
+  Future<void> _copyFormula() async {
+    final summary = formulationSummary(
+      inputs: {...inputs, 'longDescription': description},
+      outputs: outputs,
+      isCorrection: isCorrection,
+      clientName: controller.currentFolder.value?.clientName,
     );
+    await Clipboard.setData(ClipboardData(text: summary));
+    CustomSnackBar.success(message: 'Formula copied');
   }
 }
 
@@ -1031,6 +1026,73 @@ class _PreviewStepCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _GateWarning extends StatelessWidget {
+  const _GateWarning({required this.messages});
+
+  final List<String> messages;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines =
+        messages.isEmpty
+            ? const [
+              'This plan needs reassessment before it can be mixed. '
+                  'No developer or step list was generated.',
+            ]
+            : messages;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(Dimensions.width15),
+      decoration: BoxDecoration(
+        color: AppColors.accent1.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Dimensions.radius12),
+        border: Border.all(color: AppColors.accent1.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            CupertinoIcons.exclamationmark_triangle,
+            color: AppColors.accent1,
+            size: Dimensions.iconSize20,
+          ),
+          SizedBox(width: Dimensions.width10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Staged service required',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: Dimensions.font14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent1,
+                  ),
+                ),
+                SizedBox(height: Dimensions.height5),
+                ...lines.map(
+                  (line) => Text(
+                    line,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: Dimensions.font13,
+                      color: AppColors.grey5,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

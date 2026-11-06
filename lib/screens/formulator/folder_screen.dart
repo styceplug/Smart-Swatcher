@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:smart_swatcher/routes/routes.dart';
@@ -11,8 +12,10 @@ import 'package:smart_swatcher/widgets/custom_appbar.dart';
 import 'package:smart_swatcher/widgets/custom_button.dart';
 
 import '../../controllers/folder_controller.dart';
+import '../../helpers/formulation_summary.dart';
 import '../../models/folder_model.dart';
 import '../../models/formulation_model.dart';
+import '../../widgets/snackbars.dart';
 
 class FolderScreen extends StatefulWidget {
   const FolderScreen({Key? key}) : super(key: key);
@@ -316,80 +319,10 @@ class _FolderScreenState extends State<FolderScreen> {
 
               return GestureDetector(
                 onTap: () {
-                  var bundle = {
-                    'inputs': {
-                      ...?form.inputData,
-                      'formulationId': form.id,
-                      'folderId': form.folderId,
-                      'formulationType': form.formulationType,
-                      'imageUrl': form.imageUrl ?? form.inputData?['imageUrl'],
-                      'naturalBaseLevel':
-                          form.inputData?['naturalBaseLevel'] ??
-                          form.naturalBaseLevel,
-                      'youthNaturalBaseLevel':
-                          form.inputData?['youthNaturalBaseLevel'],
-                      'greyPercentage':
-                          form.inputData?['greyPercentage'] ??
-                          form.greyPercentage,
-                      'shadeType':
-                          form.inputData?['shadeType'] ?? form.shadeType,
-                      'desiredLevel':
-                          form.inputData?['desiredLevel'] ?? form.desiredLevel,
-                      'desiredTone':
-                          form.inputData?['desiredTone'] ?? form.desiredTone,
-                      'toneProfile':
-                          form.inputData?['toneProfile'] ??
-                          form.toneProfile?.toJson(),
-                      'desiredToneProfile':
-                          form.inputData?['desiredToneProfile'] ??
-                          form.desiredToneProfile?.toJson(),
-                      'previousColorLevel':
-                          form.inputData?['previousColorLevel'] ??
-                          form.previousColorLevel,
-                      'previousColorTone':
-                          form.inputData?['previousColorTone'] ??
-                          form.previousColorTone,
-                      'previousToneProfile':
-                          form.inputData?['previousToneProfile'] ??
-                          form.previousToneProfile?.toJson(),
-                      'targetLevel':
-                          form.inputData?['targetLevel'] ?? form.targetLevel,
-                      'targetTone':
-                          form.inputData?['targetTone'] ?? form.targetTone,
-                      'targetToneProfile':
-                          form.inputData?['targetToneProfile'] ??
-                          form.targetToneProfile?.toJson(),
-                      'longDescription':
-                          form.longDescription ??
-                          form.inputData?['longDescription'],
-                    },
-                    'outputs': {
-                      ...?form.resultData,
-                      'steps': form.resultData?['steps'] ?? form.steps,
-                      'media': form.resultData?['media'] ?? form.media,
-                      'analysis': form.resultData?['analysis'],
-                      'predictionImageUrl':
-                          form.predictionImageUrl ??
-                          form.resultData?['predictionImageUrl'],
-                      'predictionImageStatus': form.predictionImageStatus,
-                      'predictionImageError': form.predictionImageError,
-                      'predictionErrorCategory': form.predictionErrorCategory,
-                      'predictionErrorCode': form.predictionErrorCode,
-                      'predictionRetryCount': form.predictionRetryCount,
-                      'predictionRetryNextAt': form.predictionRetryNextAt,
-                      'developerVolume':
-                          form.resultData?['developerVolume'] ??
-                          form.developerVolume,
-                      'mixingRatio':
-                          form.resultData?['mixingRatio'] ?? form.mixingRatio,
-                      'noteToStylist':
-                          form.resultData?['noteToStylist'] ??
-                          form.noteToStylist,
-                    },
-                    'formulationId': form.id,
-                    'formulationType': form.formulationType,
-                  };
-                  Get.toNamed(AppRoutes.formulationPreview, arguments: bundle);
+                  Get.toNamed(
+                    AppRoutes.formulationPreview,
+                    arguments: _previewBundle(form),
+                  );
                 },
                 child: Container(
                   margin: EdgeInsets.only(bottom: Dimensions.height15),
@@ -565,6 +498,94 @@ class _FolderScreenState extends State<FolderScreen> {
     );
   }
 
+  Map<String, dynamic> _previewBundle(FormulationModel form) {
+    return {
+      'inputs': {
+        ...?form.inputData,
+        'formulationId': form.id,
+        'folderId': form.folderId,
+        'formulationType': form.formulationType,
+        'imageUrl': form.imageUrl ?? form.inputData?['imageUrl'],
+        'naturalBaseLevel':
+            form.inputData?['naturalBaseLevel'] ??
+            form.naturalBaseLevel,
+        'youthNaturalBaseLevel':
+            form.inputData?['youthNaturalBaseLevel'],
+        'greyPercentage':
+            form.inputData?['greyPercentage'] ??
+            form.greyPercentage,
+        'shadeType':
+            form.inputData?['shadeType'] ?? form.shadeType,
+        'desiredLevel':
+            form.inputData?['desiredLevel'] ?? form.desiredLevel,
+        'desiredTone':
+            form.inputData?['desiredTone'] ?? form.desiredTone,
+        'toneProfile':
+            form.inputData?['toneProfile'] ??
+            form.toneProfile?.toJson(),
+        'desiredToneProfile':
+            form.inputData?['desiredToneProfile'] ??
+            form.desiredToneProfile?.toJson(),
+        'previousColorLevel':
+            form.inputData?['previousColorLevel'] ??
+            form.previousColorLevel,
+        'previousColorTone':
+            form.inputData?['previousColorTone'] ??
+            form.previousColorTone,
+        'previousToneProfile':
+            form.inputData?['previousToneProfile'] ??
+            form.previousToneProfile?.toJson(),
+        'targetLevel':
+            form.inputData?['targetLevel'] ?? form.targetLevel,
+        'targetTone':
+            form.inputData?['targetTone'] ?? form.targetTone,
+        'targetToneProfile':
+            form.inputData?['targetToneProfile'] ??
+            form.targetToneProfile?.toJson(),
+        'longDescription':
+            form.longDescription ??
+            form.inputData?['longDescription'],
+      },
+      'outputs': {
+        ...?form.resultData,
+        'steps': form.resultData?['steps'] ?? form.steps,
+        'media': form.resultData?['media'] ?? form.media,
+        'analysis': form.resultData?['analysis'],
+        'predictionImageUrl':
+            form.predictionImageUrl ??
+            form.resultData?['predictionImageUrl'],
+        'predictionImageStatus': form.predictionImageStatus,
+        'predictionImageError': form.predictionImageError,
+        'predictionErrorCategory': form.predictionErrorCategory,
+        'predictionErrorCode': form.predictionErrorCode,
+        'predictionRetryCount': form.predictionRetryCount,
+        'predictionRetryNextAt': form.predictionRetryNextAt,
+        'developerVolume':
+            form.resultData?['developerVolume'] ??
+            form.developerVolume,
+        'mixingRatio':
+            form.resultData?['mixingRatio'] ?? form.mixingRatio,
+        'noteToStylist':
+            form.resultData?['noteToStylist'] ??
+            form.noteToStylist,
+      },
+      'formulationId': form.id,
+      'formulationType': form.formulationType,
+    };
+  }
+
+  Future<void> _copyFormula(FormulationModel formulation) async {
+    final bundle = _previewBundle(formulation);
+    final summary = formulationSummary(
+      inputs: Map<String, dynamic>.from(bundle['inputs'] as Map),
+      outputs: Map<String, dynamic>.from(bundle['outputs'] as Map),
+      isCorrection: formulation.formulationType == 'color_correction',
+      clientName: Get.find<ClientFolderController>().currentFolder.value?.clientName,
+    );
+    await Clipboard.setData(ClipboardData(text: summary));
+    CustomSnackBar.success(message: 'Formula copied');
+  }
+
   void showShareModal(FormulationModel formulation) {
     final controller = Get.find<ClientFolderController>();
     showModalBottomSheet(
@@ -576,13 +597,14 @@ class _FolderScreenState extends State<FolderScreen> {
         ),
       ),
       builder: (context) {
+        // Post, Share and Copy Link used to close the sheet and do nothing.
+        // There's no formula-post flow, share plugin or public link yet, so
+        // the working actions are copy-as-text and delete.
         final List<IconData> icons = [
-          Icons.add,
-          CupertinoIcons.share,
-          CupertinoIcons.link,
+          CupertinoIcons.doc_on_doc,
           CupertinoIcons.delete,
         ];
-        final List<String> value = ['Post', 'Share', 'Copy Link', 'Delete'];
+        final List<String> value = ['Copy formula', 'Delete'];
 
         return Container(
           height: MediaQuery.of(context).size.height * 0.4,
@@ -605,6 +627,11 @@ class _FolderScreenState extends State<FolderScreen> {
                     return InkWell(
                       onTap: () async {
                         Get.back();
+
+                        if (value[index] == 'Copy formula') {
+                          await _copyFormula(formulation);
+                          return;
+                        }
 
                         if (value[index] != 'Delete') {
                           return;

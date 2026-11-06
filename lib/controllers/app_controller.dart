@@ -51,7 +51,17 @@ class AppController extends GetxController {
   }
 
   Future<void> initializeApp() async {
+    // No token means nothing to restore: skip the two /me probes that used to
+    // 401 and each fire their own redirect to Get Started.
+    if (!authController.hasSessionToken) {
+      Get.offAllNamed(AppRoutes.getStarted);
+      return;
+    }
     await _loadProfiles();
+    if (authController.companyProfile.value == null &&
+        authController.stylistProfile.value == null) {
+      await authController.clearRejectedSession();
+    }
     _routeByAccountType();
   }
 
@@ -82,10 +92,21 @@ class AppController extends GetxController {
   }
 
   Future<void> _loadProfiles() async {
-    await Future.wait([
-      authController.loadCompanyProfile(),
-      authController.loadStylistProfile(),
-    ]);
+    // Only ask the endpoint that matches the last signed-in account type, so a
+    // company session never hits /stylists/me (and vice versa).
+    switch (await authController.cachedAccountType()) {
+      case AccountType.company:
+        await authController.loadCompanyProfile();
+        break;
+      case AccountType.stylist:
+        await authController.loadStylistProfile();
+        break;
+      case null:
+        await Future.wait([
+          authController.loadCompanyProfile(),
+          authController.loadStylistProfile(),
+        ]);
+    }
   }
 
   void _routeByAccountType() {

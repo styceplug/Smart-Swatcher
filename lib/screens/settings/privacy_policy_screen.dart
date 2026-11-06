@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
-class PrivacyPolicyScreen extends StatefulWidget {
+import '../../widgets/pending_content_page.dart';
+
+// TODO: real content. Needs a content source (or, for blocked accounts, a
+// GET /api/blocks list endpoint); see the Figma gap report.
+class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
   @override
-  State<PrivacyPolicyScreen> createState() => _PrivacyPolicyScreenState();
-}
-
-class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
-  @override
   Widget build(BuildContext context) {
-    return Scaffold();
+    return const PendingContentPage(
+      title: 'Privacy policy',
+      message: 'Our privacy policy will be available here soon.',
+    );
   }
 }

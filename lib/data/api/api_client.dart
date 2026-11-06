@@ -30,6 +30,10 @@ class ApiClient extends GetConnect implements GetxService {
   }
 
   void updateHeader(String token) {
+    // Keep the field in sync: image widgets read `token` directly to build
+    // their Authorization header, so leaving it stale makes every protected
+    // image 401 until the app restarts.
+    this.token = token;
     _mainHeaders = {
       'Content-Type': 'application/json; charset=UTF-8',
       'Authorization': 'Bearer $token',
@@ -37,6 +41,16 @@ class ApiClient extends GetConnect implements GetxService {
     sharedPreferences.setString(AppConstants.authToken, token);
     _logLine('[API][AUTH] Header updated with bearer token');
   }
+
+  /// Drop the bearer token from memory and storage (logout / session reset).
+  void clearHeader() {
+    token = '';
+    _mainHeaders = {'Content-Type': 'application/json; charset=UTF-8'};
+    sharedPreferences.remove(AppConstants.authToken);
+    _logLine('[API][AUTH] Bearer token cleared');
+  }
+
+  bool get hasToken => token.trim().isNotEmpty;
 
   Future<Response> getData(
     String uri, {

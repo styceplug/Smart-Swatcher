@@ -23,7 +23,8 @@ class FormulationModel {
   num naturalBaseLevel;
   num greyPercentage;
   num desiredLevel;
-  num developerVolume;
+  /// Null when the engine gave no single-session developer (staged service).
+  num? developerVolume;
   num? previousColorLevel;
   num? targetLevel;
 
@@ -68,7 +69,7 @@ class FormulationModel {
     this.naturalBaseLevel = 0,
     this.greyPercentage = 0,
     this.desiredLevel = 0,
-    this.developerVolume = 0,
+    this.developerVolume,
     this.previousColorLevel,
     this.targetLevel,
     this.shadeType,
@@ -137,7 +138,7 @@ class FormulationModel {
       naturalBaseLevel: json['naturalBaseLevel'] ?? 0,
       greyPercentage: json['greyPercentage'] ?? 0,
       desiredLevel: json['desiredLevel'] ?? 0,
-      developerVolume: json['developerVolume'] ?? 0,
+      developerVolume: json['developerVolume'],
       previousColorLevel: json['previousColorLevel'],
       targetLevel: json['targetLevel'],
 

@@ -15,7 +15,7 @@ class AppEnvironment {
   static final String apiBaseUrl = _httpUrl(
     const String.fromEnvironment(
       'API_BASE_URL',
-      defaultValue: 'http://10.0.2.2:4050',
+      defaultValue: 'https://api.smartswatcher.com',
     ),
     'API_BASE_URL',
   );

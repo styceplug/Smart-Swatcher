@@ -1,26 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:smart_swatcher/utils/dimensions.dart';
-import 'package:smart_swatcher/widgets/custom_appbar.dart';
 
-class FaqScreen extends StatefulWidget {
+import '../../widgets/pending_content_page.dart';
+
+// TODO: real content. Needs a content source (or, for blocked accounts, a
+// GET /api/blocks list endpoint); see the Figma gap report.
+class FaqScreen extends StatelessWidget {
   const FaqScreen({super.key});
 
   @override
-  State<FaqScreen> createState() => _FaqScreenState();
-}
-
-class _FaqScreenState extends State<FaqScreen> {
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppbar(
-        title: 'FAQ',
-        leadingIcon: BackButton(),
-      ),
-      body: Container(
-        height: Dimensions.screenHeight,
-        width: Dimensions.screenWidth,
-      ),
+    return const PendingContentPage(
+      title: 'FAQ',
+      message: 'Frequently asked questions will be available here soon.',
     );
   }
 }

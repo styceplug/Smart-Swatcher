@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
-class TermsConditionScreen extends StatefulWidget {
+import '../../widgets/pending_content_page.dart';
+
+// TODO: real content. Needs a content source (or, for blocked accounts, a
+// GET /api/blocks list endpoint); see the Figma gap report.
+class TermsConditionScreen extends StatelessWidget {
   const TermsConditionScreen({super.key});
 
   @override
-  State<TermsConditionScreen> createState() => _TermsConditionScreenState();
-}
-
-class _TermsConditionScreenState extends State<TermsConditionScreen> {
-  @override
   Widget build(BuildContext context) {
-    return Scaffold();
+    return const PendingContentPage(
+      title: 'Terms and condition',
+      message: 'Our terms and conditions will be available here soon.',
+    );
   }
 }

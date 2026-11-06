@@ -109,6 +109,7 @@ class AuthRepo extends GetxService {
   }
 
   Future<void> clearSharedData() async {
+    apiClient.clearHeader();
     await sharedPreferences.remove(AppConstants.authToken);
     await sharedPreferences.clear();
   }
@@ -156,12 +157,39 @@ class AuthRepo extends GetxService {
     return CompanyModel.fromJson(jsonDecode(companyJson));
   }
 
+  // Profile lookups never auto-redirect on 401. The splash screen probes these
+  // during startup, and a global redirect from each one raced the splash
+  // routing (and could bounce a valid company off a stylist-only endpoint).
   Future<Response> getStylistProfile() async {
-    return await apiClient.getData(AppConstants.STYLIST_PROFILE_URI);
+    return await apiClient.getData(
+      AppConstants.STYLIST_PROFILE_URI,
+      redirectOnUnauthorized: false,
+    );
   }
 
   Future<Response> getCompanyProfile() async {
-    return await apiClient.getData(AppConstants.COMPANY_PROFILE_URI);
+    return await apiClient.getData(
+      AppConstants.COMPANY_PROFILE_URI,
+      redirectOnUnauthorized: false,
+    );
+  }
+
+  bool get hasSessionToken => apiClient.hasToken;
+
+  /// A wrong current password comes back as 401, which must stay on the
+  /// screen as an error instead of logging the user out.
+  Future<Response> changePassword({
+    required bool isCompany,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return await apiClient.postData(
+      isCompany
+          ? '/api/companies/change-password'
+          : '/api/stylists/change-password',
+      {'currentPassword': currentPassword, 'newPassword': newPassword},
+      redirectOnUnauthorized: false,
+    );
   }
 
   Future<Response> signUp(Map<String, dynamic> body) async {
