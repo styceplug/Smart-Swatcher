@@ -23,6 +23,7 @@ class FormulationModel {
   num naturalBaseLevel;
   num greyPercentage;
   num desiredLevel;
+
   /// Null when the engine gave no single-session developer (staged service).
   num? developerVolume;
   num? previousColorLevel;
@@ -38,6 +39,8 @@ class FormulationModel {
 
   List<dynamic> steps;
   List<dynamic> media;
+  List<dynamic> shadeAlerts;
+  List<dynamic> shadeSubstitutions;
   Map<String, dynamic>? inputData;
   Map<String, dynamic>? resultData;
   String? logicVersion;
@@ -81,6 +84,8 @@ class FormulationModel {
     this.longDescription,
     this.steps = const [],
     this.media = const [],
+    this.shadeAlerts = const [],
+    this.shadeSubstitutions = const [],
     this.inputData,
     this.resultData,
     this.logicVersion,
@@ -159,6 +164,8 @@ class FormulationModel {
 
       steps: _listFromJsonLike(json['steps']),
       media: _listFromJsonLike(json['media']),
+      shadeAlerts: _listFromJsonLike(json['shadeAlerts']),
+      shadeSubstitutions: _listFromJsonLike(json['shadeSubstitutions']),
       inputData: inputData,
       resultData: resultData,
       logicVersion: json['logicVersion'],

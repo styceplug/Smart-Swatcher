@@ -706,9 +706,186 @@ class _CompanyProductsTab extends StatelessWidget {
                     childAspectRatio: 0.72,
                   ),
                   itemCount: controller.products.length,
-                  itemBuilder: (_, index) {
+                  itemBuilder: (context, index) {
                     final product = controller.products[index];
-                    return _ProductCard(product: product);
+                    final marketCode =
+                        Get.find<AuthController>()
+                            .companyProfile
+                            .value
+                            ?.country ??
+                        'GLOBAL';
+                    return _ProductCard(
+                      product: product,
+                      marketCode: marketCode,
+                      onAvailabilityChanged:
+                          (status) => controller.updateProductMarketProfile(
+                            productId: product.id,
+                            marketCode: marketCode,
+                            availabilityStatus: status,
+                          ),
+                      onChooseReplacement: () async {
+                        final replacement = await showModalBottomSheet<
+                          ProductModel
+                        >(
+                          context: context,
+                          showDragHandle: true,
+                          builder:
+                              (sheetContext) => SafeArea(
+                                child: ListView(
+                                  shrinkWrap: true,
+                                  children: [
+                                    const ListTile(
+                                      title: Text(
+                                        'Manufacturer-approved replacement',
+                                      ),
+                                      subtitle: Text(
+                                        'Choose a replacement from your catalog.',
+                                      ),
+                                    ),
+                                    ...controller.products
+                                        .where((item) => item.id != product.id)
+                                        .map(
+                                          (item) => ListTile(
+                                            title: Text(item.productName),
+                                            trailing: const Icon(
+                                              Icons.chevron_right,
+                                            ),
+                                            onTap:
+                                                () => Navigator.of(
+                                                  sheetContext,
+                                                ).pop(item),
+                                          ),
+                                        ),
+                                  ],
+                                ),
+                              ),
+                        );
+                        if (replacement != null) {
+                          await controller.updateProductMarketProfile(
+                            productId: product.id,
+                            marketCode: marketCode,
+                            approvedReplacementProductId: replacement.id,
+                          );
+                        }
+                      },
+                      onClearReplacement:
+                          () => controller.updateProductMarketProfile(
+                            productId: product.id,
+                            marketCode: marketCode,
+                            clearApprovedReplacement: true,
+                          ),
+                      onEditMarketInfo: () async {
+                        final current = product.marketInfoFor(marketCode);
+                        final nameInput = TextEditingController(
+                          text:
+                              current['productName']?.toString() ??
+                              product.productName,
+                        );
+                        final codeInput = TextEditingController(
+                          text: current['shadeCode']?.toString() ?? '',
+                        );
+                        final descriptionInput = TextEditingController(
+                          text:
+                              current['description']?.toString() ??
+                              product.description ??
+                              '',
+                        );
+                        final priceInput = TextEditingController(
+                          text: current['price']?.toString() ?? '',
+                        );
+                        final currencyInput = TextEditingController(
+                          text: current['currency']?.toString() ?? '',
+                        );
+                        final marketInfo = await showDialog<
+                          Map<String, dynamic>
+                        >(
+                          context: context,
+                          builder:
+                              (dialogContext) => AlertDialog(
+                                title: Text('Market details · $marketCode'),
+                                content: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      TextField(
+                                        controller: nameInput,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Product / shade name',
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: codeInput,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Shade code',
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: descriptionInput,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Description',
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: priceInput,
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                        decoration: const InputDecoration(
+                                          labelText: 'Price',
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: currencyInput,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Currency code',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed:
+                                        () => Navigator.of(dialogContext).pop(),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      if (nameInput.text.trim().isEmpty) return;
+                                      Navigator.of(
+                                        dialogContext,
+                                      ).pop(<String, dynamic>{
+                                        'productName': nameInput.text.trim(),
+                                        'shadeCode': codeInput.text.trim(),
+                                        'description':
+                                            descriptionInput.text.trim(),
+                                        'price':
+                                            priceInput.text.trim().isEmpty
+                                                ? null
+                                                : priceInput.text.trim(),
+                                        'currency': currencyInput.text.trim(),
+                                      });
+                                    },
+                                    child: const Text('Save market details'),
+                                  ),
+                                ],
+                              ),
+                        );
+                        nameInput.dispose();
+                        codeInput.dispose();
+                        descriptionInput.dispose();
+                        priceInput.dispose();
+                        currencyInput.dispose();
+                        if (marketInfo != null && context.mounted) {
+                          await controller.updateProductMarketProfile(
+                            productId: product.id,
+                            marketCode: marketCode,
+                            marketInfo: marketInfo,
+                          );
+                        }
+                      },
+                    );
                   },
                 ),
       );
@@ -774,13 +951,27 @@ class _CompanyEventsTab extends StatelessWidget {
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product});
+  const _ProductCard({
+    required this.product,
+    required this.marketCode,
+    required this.onAvailabilityChanged,
+    required this.onChooseReplacement,
+    required this.onClearReplacement,
+    required this.onEditMarketInfo,
+  });
 
   final ProductModel product;
+  final String marketCode;
+  final ValueChanged<String> onAvailabilityChanged;
+  final VoidCallback onChooseReplacement;
+  final VoidCallback onClearReplacement;
+  final VoidCallback onEditMarketInfo;
 
   @override
   Widget build(BuildContext context) {
     final imageUrl = MediaUrlHelper.resolve(product.productImageUrl);
+    final availabilityStatus = product.availabilityStatusFor(marketCode);
+    final replacementName = product.approvedReplacementNameFor(marketCode);
 
     return Container(
       padding: EdgeInsets.all(Dimensions.width10),
@@ -793,30 +984,91 @@ class _ProductCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radius12),
-              child:
-                  imageUrl == null
-                      ? Container(
-                        color: AppColors.grey2,
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.inventory_2_outlined,
-                          color: AppColors.grey4,
-                        ),
-                      )
-                      : AppCachedNetworkImage(
-                        imageUrl: imageUrl,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        enableFullscreen: true,
-                        heroTag: 'company_product_${product.id}',
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(Dimensions.radius12),
+                    child:
+                        imageUrl == null
+                            ? Container(
+                              color: AppColors.grey2,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.inventory_2_outlined,
+                                color: AppColors.grey4,
+                              ),
+                            )
+                            : AppCachedNetworkImage(
+                              imageUrl: imageUrl,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              enableFullscreen: true,
+                              heroTag: 'company_product_${product.id}',
+                            ),
+                  ),
+                ),
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: Material(
+                    color: AppColors.white,
+                    shape: const CircleBorder(),
+                    child: PopupMenuButton<String>(
+                      tooltip: 'Update product status or replacement',
+                      onSelected: (value) {
+                        if (value == 'replacement') {
+                          onChooseReplacement();
+                        } else if (value == 'clear_replacement') {
+                          onClearReplacement();
+                        } else if (value == 'market_info') {
+                          onEditMarketInfo();
+                        } else {
+                          onAvailabilityChanged(value);
+                        }
+                      },
+                      itemBuilder:
+                          (_) => [
+                            const PopupMenuItem(
+                              value: 'active',
+                              child: Text('Mark active'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'discontinued',
+                              child: Text('Discontinue'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'temporarily_unavailable',
+                              child: Text('Temporarily unavailable'),
+                            ),
+                            const PopupMenuDivider(),
+                            const PopupMenuItem(
+                              value: 'market_info',
+                              child: Text('Edit market details'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'replacement',
+                              child: Text('Set approved replacement'),
+                            ),
+                            if (replacementName != null)
+                              const PopupMenuItem(
+                                value: 'clear_replacement',
+                                child: Text('Clear approved replacement'),
+                              ),
+                          ],
+                      child: const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Icon(Icons.more_vert, size: 19),
                       ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           SizedBox(height: Dimensions.height10),
           Text(
-            product.productName,
+            product.displayNameFor(marketCode),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -826,8 +1078,35 @@ class _ProductCard extends StatelessWidget {
           ),
           SizedBox(height: Dimensions.height5),
           Text(
-            product.description?.trim().isNotEmpty == true
-                ? product.description!
+            availabilityStatus == 'temporarily_unavailable'
+                ? 'Temporarily unavailable'
+                : availabilityStatus[0].toUpperCase() +
+                    availabilityStatus.substring(1),
+            style: TextStyle(
+              color:
+                  availabilityStatus == 'active'
+                      ? AppColors.grey4
+                      : AppColors.primary5,
+              fontSize: Dimensions.font12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (replacementName != null) ...[
+            SizedBox(height: Dimensions.height5),
+            Text(
+              'Manufacturer recommends: $replacementName',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.primary5,
+                fontSize: Dimensions.font12,
+              ),
+            ),
+          ],
+          SizedBox(height: Dimensions.height5),
+          Text(
+            product.descriptionFor(marketCode)?.trim().isNotEmpty == true
+                ? product.descriptionFor(marketCode)!
                 : product.visibility,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

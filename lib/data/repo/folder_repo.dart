@@ -86,6 +86,45 @@ class FolderRepo {
     return await apiClient.getData(uri);
   }
 
+  Future<Response> recordShadeSubstitution(
+    String formulationId,
+    Map<String, dynamic> body,
+  ) async {
+    return await apiClient.postData(
+      '/api/formulations/$formulationId/shade-substitutions',
+      body,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCatalogProducts({
+    int limit = 100,
+  }) async {
+    final response = await apiClient.getData('/api/products?limit=$limit');
+    if (response.statusCode != 200 || response.body is! Map) {
+      throw Exception(
+        response.body is Map
+            ? response.body['message']?.toString()
+            : response.statusText,
+      );
+    }
+    final items = response.body['products'];
+    if (items is! List) return const [];
+    return items
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Future<Response> linkCatalogProductToStep(
+    String formulationId,
+    Map<String, dynamic> body,
+  ) async {
+    return await apiClient.postData(
+      '/api/formulations/$formulationId/shade-references',
+      body,
+    );
+  }
+
   Future<Response> retryPredictionImage(String formulationId) async {
     return await apiClient.postData(
       '/api/formulations/$formulationId/prediction-image/retry',

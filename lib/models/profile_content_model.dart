@@ -27,9 +27,10 @@ class DisplayMediaModel {
       url: json['url']?.toString() ?? '',
       title: json['title']?.toString(),
       visibility: json['visibility']?.toString() ?? 'General',
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt:
+          json['createdAt'] != null
+              ? DateTime.tryParse(json['createdAt'].toString())
+              : null,
     );
   }
 }
@@ -68,16 +69,14 @@ class TipModel {
       visibility: json['visibility']?.toString() ?? 'General',
       saves: int.tryParse(json['saves']?.toString() ?? '0') ?? 0,
       isSaved: viewer is Map ? viewer['saved'] == true : false,
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt:
+          json['createdAt'] != null
+              ? DateTime.tryParse(json['createdAt'].toString())
+              : null,
     );
   }
 
-  TipModel copyWith({
-    int? saves,
-    bool? isSaved,
-  }) {
+  TipModel copyWith({int? saves, bool? isSaved}) {
     return TipModel(
       id: id,
       ownerId: ownerId,
@@ -104,6 +103,12 @@ class ProductModel {
   final double? oldPrice;
   final int sortOrder;
   final DateTime? createdAt;
+  final String availabilityStatus;
+  final String marketCode;
+  final String? approvedReplacementProductId;
+  final String? approvedReplacementProductName;
+  final List<Map<String, dynamic>> marketProfiles;
+  final Map<String, dynamic> marketInfo;
 
   const ProductModel({
     required this.id,
@@ -117,7 +122,114 @@ class ProductModel {
     this.oldPrice,
     this.sortOrder = 0,
     this.createdAt,
+    this.availabilityStatus = 'active',
+    this.marketCode = 'GLOBAL',
+    this.approvedReplacementProductId,
+    this.approvedReplacementProductName,
+    this.marketProfiles = const [],
+    this.marketInfo = const {},
   });
+
+  String availabilityStatusFor(String? country) {
+    final key = (country ?? '').trim().toUpperCase();
+    const countryCodes = {
+      'NIGERIA': 'NG',
+      'GHANA': 'GH',
+      'KENYA': 'KE',
+      'UNITED STATES': 'US',
+      'USA': 'US',
+      'UNITED KINGDOM': 'GB',
+      'UK': 'GB',
+      'CANADA': 'CA',
+      'AUSTRALIA': 'AU',
+      'SOUTH AFRICA': 'ZA',
+      'INDIA': 'IN',
+    };
+    final code = countryCodes[key] ?? key;
+    for (final profile in marketProfiles) {
+      if (profile['marketCode']?.toString().toUpperCase() == code) {
+        return profile['availabilityStatus']?.toString() ?? 'active';
+      }
+    }
+    for (final profile in marketProfiles) {
+      if (profile['marketCode']?.toString().toUpperCase() == 'GLOBAL') {
+        return profile['availabilityStatus']?.toString() ?? 'active';
+      }
+    }
+    return availabilityStatus;
+  }
+
+  String? approvedReplacementNameFor(String? country) {
+    final key = (country ?? '').trim().toUpperCase();
+    const countryCodes = {
+      'NIGERIA': 'NG',
+      'GHANA': 'GH',
+      'KENYA': 'KE',
+      'UNITED STATES': 'US',
+      'USA': 'US',
+      'UNITED KINGDOM': 'GB',
+      'UK': 'GB',
+      'CANADA': 'CA',
+      'AUSTRALIA': 'AU',
+      'SOUTH AFRICA': 'ZA',
+      'INDIA': 'IN',
+    };
+    final code = countryCodes[key] ?? key;
+    for (final profile in marketProfiles) {
+      if (profile['marketCode']?.toString().toUpperCase() == code) {
+        final replacement = profile['approvedReplacement'];
+        return replacement is Map
+            ? replacement['productName']?.toString()
+            : null;
+      }
+    }
+    for (final profile in marketProfiles) {
+      if (profile['marketCode']?.toString().toUpperCase() == 'GLOBAL') {
+        final replacement = profile['approvedReplacement'];
+        return replacement is Map
+            ? replacement['productName']?.toString()
+            : null;
+      }
+    }
+    return approvedReplacementProductName;
+  }
+
+  Map<String, dynamic> marketInfoFor(String? country) {
+    final key = (country ?? '').trim().toUpperCase();
+    const countryCodes = {
+      'NIGERIA': 'NG',
+      'GHANA': 'GH',
+      'KENYA': 'KE',
+      'UNITED STATES': 'US',
+      'USA': 'US',
+      'UNITED KINGDOM': 'GB',
+      'UK': 'GB',
+      'CANADA': 'CA',
+      'AUSTRALIA': 'AU',
+      'SOUTH AFRICA': 'ZA',
+      'INDIA': 'IN',
+    };
+    final code = countryCodes[key] ?? key;
+    for (final profile in marketProfiles) {
+      if (profile['marketCode']?.toString().toUpperCase() == code &&
+          profile['marketInfo'] is Map) {
+        return Map<String, dynamic>.from(profile['marketInfo'] as Map);
+      }
+    }
+    for (final profile in marketProfiles) {
+      if (profile['marketCode']?.toString().toUpperCase() == 'GLOBAL' &&
+          profile['marketInfo'] is Map) {
+        return Map<String, dynamic>.from(profile['marketInfo'] as Map);
+      }
+    }
+    return marketInfo;
+  }
+
+  String displayNameFor(String? country) =>
+      marketInfoFor(country)['productName']?.toString() ?? productName;
+
+  String? descriptionFor(String? country) =>
+      marketInfoFor(country)['description']?.toString() ?? description;
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
@@ -127,15 +239,36 @@ class ProductModel {
       productImageUrl: json['productImageUrl']?.toString(),
       description: json['description']?.toString(),
       visibility: json['visibility']?.toString() ?? 'General',
-      otherImages: json['otherImages'] is List
-          ? List<String>.from(json['otherImages'])
-          : const [],
+      otherImages:
+          json['otherImages'] is List
+              ? List<String>.from(json['otherImages'])
+              : const [],
       price: double.tryParse(json['price']?.toString() ?? ''),
       oldPrice: double.tryParse(json['oldPrice']?.toString() ?? ''),
       sortOrder: int.tryParse(json['sortOrder']?.toString() ?? '0') ?? 0,
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      createdAt:
+          json['createdAt'] != null
+              ? DateTime.tryParse(json['createdAt'].toString())
+              : null,
+      availabilityStatus: json['availabilityStatus']?.toString() ?? 'active',
+      marketCode: json['marketCode']?.toString() ?? 'GLOBAL',
+      approvedReplacementProductId:
+          json['approvedReplacementProductId']?.toString(),
+      approvedReplacementProductName:
+          json['approvedReplacement'] is Map
+              ? json['approvedReplacement']['productName']?.toString()
+              : null,
+      marketProfiles:
+          json['marketProfiles'] is List
+              ? (json['marketProfiles'] as List)
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item))
+                  .toList()
+              : const [],
+      marketInfo:
+          json['marketInfo'] is Map
+              ? Map<String, dynamic>.from(json['marketInfo'] as Map)
+              : const {},
     );
   }
 }

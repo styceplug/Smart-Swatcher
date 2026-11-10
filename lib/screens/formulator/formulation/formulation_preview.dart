@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:smart_swatcher/controllers/auth_controller.dart';
 import 'package:smart_swatcher/controllers/folder_controller.dart';
 import 'package:smart_swatcher/helpers/formulation_summary.dart';
 import 'package:smart_swatcher/models/formulation_model.dart';
@@ -228,6 +229,8 @@ class _FormulationPreviewState extends State<FormulationPreview>
       'developerVolume':
           formulation.resultData?['developerVolume'] ??
           formulation.developerVolume,
+      'shadeAlerts': formulation.shadeAlerts,
+      'shadeSubstitutions': formulation.shadeSubstitutions,
       'mixingRatio':
           formulation.resultData?['mixingRatio'] ?? formulation.mixingRatio,
       'noteToStylist':
@@ -242,6 +245,170 @@ class _FormulationPreviewState extends State<FormulationPreview>
           formulation.resultData?['targetToneProfile'] ??
           formulation.targetToneProfile?.toJson(),
     };
+  }
+
+  Future<void> _recordStylistSubstitution(Map alert) async {
+    final id = formulationId;
+    if (id == null || id.isEmpty) return;
+    final shadeName = alert['shadeName']?.toString() ?? 'Saved shade';
+    final input = TextEditingController();
+    final replacement = await showDialog<String>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: const Text('Record your substitution'),
+            content: TextField(
+              controller: input,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Replacement shade',
+                hintText: 'Enter the shade you selected',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed:
+                    () => Navigator.of(dialogContext).pop(input.text.trim()),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+    );
+    input.dispose();
+    if (replacement == null || replacement.trim().isEmpty) return;
+    final response = await controller.repo.recordShadeSubstitution(id, {
+      'stepOrder': alert['stepOrder'] ?? 1,
+      'originalProductId': alert['productId'],
+      'originalShadeText': shadeName,
+      'replacementShadeText': replacement.trim(),
+      'marketCode': alert['marketCode'] ?? 'GLOBAL',
+    });
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      await _refreshSavedFormulation();
+      if (mounted) {
+        CustomSnackBar.success(message: 'Your substitution was recorded');
+      }
+    } else if (mounted) {
+      final message =
+          response.body is Map
+              ? response.body['message']?.toString()
+              : response.statusText;
+      CustomSnackBar.failure(
+        message: message ?? 'Could not record substitution',
+      );
+    }
+  }
+
+  Future<void> _linkCatalogShadeToStep() async {
+    final id = formulationId;
+    if (id == null || id.isEmpty) return;
+    try {
+      final products = await controller.repo.getCatalogProducts();
+      if (!mounted) return;
+      if (products.isEmpty) {
+        CustomSnackBar.failure(
+          message: 'No manufacturer catalog products are available',
+        );
+        return;
+      }
+      final product = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        showDragHandle: true,
+        builder:
+            (sheetContext) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  const ListTile(
+                    title: Text('Link a catalog shade'),
+                    subtitle: Text(
+                      'This adds a product reference without changing the saved formula.',
+                    ),
+                  ),
+                  ...products.map(
+                    (item) => ListTile(
+                      title: Text(
+                        item['productName']?.toString() ?? 'Catalog product',
+                      ),
+                      subtitle: Text(
+                        item['availabilityStatus']?.toString() ?? 'active',
+                      ),
+                      onTap: () => Navigator.of(sheetContext).pop(item),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      );
+      if (product == null || !mounted) return;
+      final rawSteps = outputs['steps'];
+      final steps =
+          rawSteps is List ? rawSteps.whereType<Map>().toList() : const <Map>[];
+      if (steps.isEmpty) {
+        CustomSnackBar.failure(message: 'This formula has no steps to link');
+        return;
+      }
+      final stepOrder = await showModalBottomSheet<int>(
+        context: context,
+        showDragHandle: true,
+        builder:
+            (sheetContext) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  const ListTile(title: Text('Choose the formula step')),
+                  ...steps.map((step) {
+                    final order = int.tryParse(
+                      (step['stepOrder'] ?? step['step_order'] ?? '')
+                          .toString(),
+                    );
+                    return ListTile(
+                      title: Text(step['title']?.toString() ?? 'Formula step'),
+                      subtitle: Text(step['description']?.toString() ?? ''),
+                      onTap:
+                          order == null
+                              ? null
+                              : () => Navigator.of(sheetContext).pop(order),
+                    );
+                  }),
+                ],
+              ),
+            ),
+      );
+      if (stepOrder == null || !mounted) return;
+      final auth = Get.find<AuthController>();
+      final marketCode =
+          auth.stylistProfile.value?.country ??
+          auth.companyProfile.value?.country ??
+          'GLOBAL';
+      final response = await controller.repo.linkCatalogProductToStep(id, {
+        'stepOrder': stepOrder,
+        'productId': product['id'],
+        'marketCode': marketCode,
+      });
+      if (response.statusCode == 200) {
+        await _refreshSavedFormulation();
+        if (mounted) CustomSnackBar.success(message: 'Catalog shade linked');
+      } else if (mounted) {
+        final message =
+            response.body is Map
+                ? response.body['message']?.toString()
+                : response.statusText;
+        CustomSnackBar.failure(
+          message: message ?? 'Could not link catalog shade',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        CustomSnackBar.failure(
+          message: error.toString().replaceFirst('Exception: ', ''),
+        );
+      }
+    }
   }
 
   void _startPredictionRefresh() {
@@ -558,6 +725,14 @@ class _FormulationPreviewState extends State<FormulationPreview>
     final showPredictionErrorBox =
         predictionStatus == 'failed' && friendlyPredictionError != null;
     final steps = _steps();
+    final shadeAlerts =
+        outputs['shadeAlerts'] is List
+            ? (outputs['shadeAlerts'] as List).whereType<Map>().toList()
+            : const <Map>[];
+    final shadeSubstitutions =
+        outputs['shadeSubstitutions'] is List
+            ? (outputs['shadeSubstitutions'] as List).whereType<Map>().toList()
+            : const <Map>[];
 
     return Scaffold(
       appBar: CustomAppbar(
@@ -700,6 +875,66 @@ class _FormulationPreviewState extends State<FormulationPreview>
                         ),
                       ),
                     ),
+                    if (isSavedFormulation)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _linkCatalogShadeToStep,
+                          icon: const Icon(Icons.link),
+                          label: const Text('Link catalog shade'),
+                        ),
+                      ),
+                    for (final alert in shadeAlerts) ...[
+                      SizedBox(height: Dimensions.height10),
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(Dimensions.width15),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(
+                            Dimensions.radius12,
+                          ),
+                          border: Border.all(
+                            color: Colors.orange.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${alert['shadeName'] ?? 'Saved shade'} — ${alert['availabilityStatus'] ?? 'unavailable'} in ${alert['marketCode'] ?? 'this market'}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: Dimensions.font13,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text('Your saved formula is unchanged.'),
+                            if (alert['manufacturerRecommendation'] is Map) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Manufacturer-approved replacement: ${(alert['manufacturerRecommendation'] as Map)['productName'] ?? 'See product catalog'}',
+                              ),
+                            ],
+                            TextButton(
+                              onPressed:
+                                  () => _recordStylistSubstitution(alert),
+                              child: const Text('Record my substitution'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    for (final substitution in shadeSubstitutions) ...[
+                      SizedBox(height: Dimensions.height8),
+                      Text(
+                        'Stylist substitution: ${substitution['originalShadeText'] ?? 'shade'} → ${substitution['replacementShadeText'] ?? ''}',
+                        style: TextStyle(
+                          fontSize: Dimensions.font12,
+                          color: AppColors.grey4,
+                        ),
+                      ),
+                    ],
                     if (showPredictionErrorBox) ...[
                       SizedBox(height: Dimensions.height10),
                       Container(
@@ -1034,7 +1269,6 @@ class _PreviewStepCard extends StatelessWidget {
     );
   }
 }
-
 
 class _GateWarning extends StatelessWidget {
   const _GateWarning({required this.messages});

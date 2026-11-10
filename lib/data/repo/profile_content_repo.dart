@@ -28,9 +28,11 @@ class ProfileContentRepo {
     final rawItems = response.body is Map ? response.body['media'] : null;
     final items = rawItems is List ? rawItems : const <dynamic>[];
     return items
-        .map((item) => DisplayMediaModel.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ))
+        .map(
+          (item) => DisplayMediaModel.fromJson(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        )
         .toList();
   }
 
@@ -39,14 +41,12 @@ class ProfileContentRepo {
     required String visibility,
     String? title,
   }) async {
-    final response = await apiClient.postData(
-      AppConstants.DISPLAY_MEDIA_URI,
-      <String, dynamic>{
-        'url': url,
-        'visibility': visibility,
-        if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
-      },
-    );
+    final response = await apiClient
+        .postData(AppConstants.DISPLAY_MEDIA_URI, <String, dynamic>{
+          'url': url,
+          'visibility': visibility,
+          if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+        });
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(
@@ -95,9 +95,9 @@ class ProfileContentRepo {
     final rawItems = response.body is Map ? response.body['tips'] : null;
     final items = rawItems is List ? rawItems : const <dynamic>[];
     return items
-        .map((item) => TipModel.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ))
+        .map(
+          (item) => TipModel.fromJson(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -106,14 +106,12 @@ class ProfileContentRepo {
     required String description,
     required String visibility,
   }) async {
-    final response = await apiClient.postData(
-      AppConstants.TIPS_URI,
-      <String, dynamic>{
-        'title': title.trim(),
-        'description': description.trim(),
-        'visibility': visibility,
-      },
-    );
+    final response = await apiClient
+        .postData(AppConstants.TIPS_URI, <String, dynamic>{
+          'title': title.trim(),
+          'description': description.trim(),
+          'visibility': visibility,
+        });
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(
@@ -142,9 +140,10 @@ class ProfileContentRepo {
       );
     }
 
-    final body = response.body is Map<String, dynamic>
-        ? response.body as Map<String, dynamic>
-        : <String, dynamic>{};
+    final body =
+        response.body is Map<String, dynamic>
+            ? response.body as Map<String, dynamic>
+            : <String, dynamic>{};
 
     final tip = body['tip'];
     if (tip is Map<String, dynamic>) {
@@ -163,7 +162,9 @@ class ProfileContentRepo {
   }
 
   Future<void> deleteTip(String tipId) async {
-    final response = await apiClient.deleteData('${AppConstants.TIPS_URI}/$tipId');
+    final response = await apiClient.deleteData(
+      '${AppConstants.TIPS_URI}/$tipId',
+    );
 
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception(
@@ -193,10 +194,38 @@ class ProfileContentRepo {
     final rawItems = response.body is Map ? response.body['products'] : null;
     final items = rawItems is List ? rawItems : const <dynamic>[];
     return items
-        .map((item) => ProductModel.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ))
+        .map(
+          (item) =>
+              ProductModel.fromJson(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
+  }
+
+  Future<void> updateProductMarketProfile({
+    required String productId,
+    required String marketCode,
+    String? availabilityStatus,
+    String? approvedReplacementProductId,
+    bool clearApprovedReplacement = false,
+    Map<String, dynamic>? marketInfo,
+  }) async {
+    final response = await apiClient.patchData(
+      '${AppConstants.PRODUCTS_URI}/$productId/markets/${Uri.encodeComponent(marketCode)}',
+      <String, dynamic>{
+        if (availabilityStatus != null)
+          'availabilityStatus': availabilityStatus,
+        if (approvedReplacementProductId != null || clearApprovedReplacement)
+          'approvedReplacementProductId': approvedReplacementProductId,
+        if (marketInfo != null) 'marketInfo': marketInfo,
+      },
+    );
+    if (response.statusCode != 200) {
+      throw Exception(
+        response.body is Map
+            ? response.body['message']?.toString()
+            : response.statusText,
+      );
+    }
   }
 
   Future<List<EventModel>> getEvents({
@@ -219,9 +248,9 @@ class ProfileContentRepo {
     final rawItems = response.body is Map ? response.body['events'] : null;
     final items = rawItems is List ? rawItems : const <dynamic>[];
     return items
-        .map((item) => EventModel.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ))
+        .map(
+          (item) => EventModel.fromJson(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 }

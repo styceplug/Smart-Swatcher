@@ -105,9 +105,7 @@ class ProfileContentController extends GetxController {
     }
   }
 
-  Future<void> loadProducts({
-    required String companyId,
-  }) async {
+  Future<void> loadProducts({required String companyId}) async {
     isLoadingProducts.value = true;
     try {
       products.assignAll(
@@ -117,6 +115,33 @@ class ProfileContentController extends GetxController {
       products.clear();
     } finally {
       isLoadingProducts.value = false;
+    }
+  }
+
+  Future<void> updateProductMarketProfile({
+    required String productId,
+    required String marketCode,
+    String? availabilityStatus,
+    String? approvedReplacementProductId,
+    bool clearApprovedReplacement = false,
+    Map<String, dynamic>? marketInfo,
+  }) async {
+    try {
+      await profileContentRepo.updateProductMarketProfile(
+        productId: productId,
+        marketCode: marketCode,
+        availabilityStatus: availabilityStatus,
+        approvedReplacementProductId: approvedReplacementProductId,
+        clearApprovedReplacement: clearApprovedReplacement,
+        marketInfo: marketInfo,
+      );
+      final companyId = currentOwnerId;
+      if (companyId != null) await loadProducts(companyId: companyId);
+      CustomSnackBar.success(message: 'Product information updated');
+    } catch (error) {
+      CustomSnackBar.failure(
+        message: error.toString().replaceFirst('Exception: ', ''),
+      );
     }
   }
 
@@ -141,7 +166,8 @@ class ProfileContentController extends GetxController {
 
   Future<void> loadAcceptedConnectionsCount() async {
     try {
-      acceptedConnectionsCount.value = await userRepo.getAcceptedConnectionsCount();
+      acceptedConnectionsCount.value =
+          await userRepo.getAcceptedConnectionsCount();
     } catch (_) {
       acceptedConnectionsCount.value = 0;
     }
@@ -165,7 +191,8 @@ class ProfileContentController extends GetxController {
 
     try {
       final uploadResponse = await authRepo.uploadMedia(File(pickedFile.path));
-      if (uploadResponse.statusCode != 200 && uploadResponse.statusCode != 201) {
+      if (uploadResponse.statusCode != 200 &&
+          uploadResponse.statusCode != 201) {
         throw Exception(
           uploadResponse.body is Map
               ? uploadResponse.body['message']?.toString()
@@ -249,9 +276,10 @@ class ProfileContentController extends GetxController {
 
     final current = tips[index];
     final optimisticSaved = !current.isSaved;
-    final optimisticCount = optimisticSaved
-        ? current.saves + 1
-        : (current.saves - 1).clamp(0, 1 << 31);
+    final optimisticCount =
+        optimisticSaved
+            ? current.saves + 1
+            : (current.saves - 1).clamp(0, 1 << 31);
 
     tips[index] = current.copyWith(
       isSaved: optimisticSaved,
