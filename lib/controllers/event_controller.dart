@@ -730,6 +730,12 @@ class EventController extends GetxController {
       recommendedEvents.refresh();
     }
 
+    final roomIndex = roomEvents.indexWhere((e) => e.id == eventId);
+    if (roomIndex != -1) {
+      roomEvents[roomIndex] = updatedEvent;
+      roomEvents.refresh();
+    }
+
     if (selectedEvent.value?.id == eventId) {
       selectedEvent.value = updatedEvent;
     }
@@ -781,6 +787,102 @@ class EventController extends GetxController {
       pickedTime.hour,
       pickedTime.minute,
     );
+  }
+
+  /// Set while the create screen is editing an existing event.
+  final RxnString editingEventId = RxnString();
+
+  bool get isEditingEvent => editingEventId.value != null;
+
+  /// Clears the form so a new event doesn't start with the last one's values.
+  void startNewEvent() {
+    editingEventId.value = null;
+    titleController.clear();
+    descriptionController.clear();
+    selectedVisibility.value = 'General';
+    selectedSessionMode.value = 'interactive';
+    allowHandRaises.value = true;
+    selectedDateTime.value = null;
+    Get.toNamed(AppRoutes.createSpaceScreen);
+  }
+
+  /// Figma "Reschedule space": edit title, description, time and audience of
+  /// an upcoming event you created (PATCH /api/events/{id}).
+  void startEditingEvent(EventModel event) {
+    final id = event.id;
+    if (id == null || id.isEmpty) return;
+    editingEventId.value = id;
+    titleController.text = event.title ?? '';
+    descriptionController.text = event.description ?? '';
+    selectedVisibility.value = event.visibility ?? 'General';
+    selectedSessionMode.value = event.sessionMode;
+    allowHandRaises.value = event.allowHandRaises;
+    selectedDateTime.value = event.scheduledStartAt?.toLocal();
+    Get.toNamed(AppRoutes.createSpaceScreen);
+  }
+
+  Future<void> submitEvent() =>
+      isEditingEvent ? updateEvent() : createEvent();
+
+  Future<void> updateEvent() async {
+    final eventId = editingEventId.value;
+    final title = titleController.text.trim();
+    final description = descriptionController.text.trim();
+    final scheduledAt = selectedDateTime.value;
+    if (eventId == null) return;
+
+    if (title.isEmpty) {
+      CustomSnackBar.failure(message: 'Please enter event name');
+      return;
+    }
+    if (description.isEmpty) {
+      CustomSnackBar.failure(message: 'Please enter description');
+      return;
+    }
+    if (scheduledAt == null) {
+      CustomSnackBar.failure(message: 'Please select time');
+      return;
+    }
+    if (isCreatingEvent.value) return;
+
+    isCreatingEvent.value = true;
+    loader.showLoader();
+    try {
+      final response = await eventRepo.updateEvent(eventId, {
+        'title': title,
+        'description': description,
+        'visibility': selectedVisibility.value,
+        'sessionMode': selectedSessionMode.value,
+        'allowHandRaises': allowHandRaises.value,
+        'scheduledStartAt': scheduledAt.toUtc().toIso8601String(),
+      });
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final eventJson =
+            response.body is Map ? response.body['event'] : null;
+        if (eventJson is Map) {
+          _replaceEventEverywhere(
+            EventModel.fromJson(Map<String, dynamic>.from(eventJson)),
+          );
+        }
+        editingEventId.value = null;
+        CustomSnackBar.success(message: 'Event updated');
+        Get.back();
+      } else {
+        CustomSnackBar.failure(
+          message:
+              response.body is Map
+                  ? (response.body['message']?.toString() ??
+                      'Failed to update event')
+                  : 'Failed to update event',
+        );
+      }
+    } catch (e) {
+      CustomSnackBar.failure(message: 'Failed to update event');
+    } finally {
+      isCreatingEvent.value = false;
+      loader.hideLoader();
+    }
   }
 
   Future<void> createEvent() async {
@@ -879,6 +981,41 @@ class EventController extends GetxController {
       CustomSnackBar.failure(message: 'Failed to fetch events');
     } finally {
       isGettingEvents.value = false;
+    }
+  }
+
+  /// Live rooms filter (Figma: All rooms / Live / Upcoming / Past).
+  /// 'recommended' keeps the existing recommended list; the others use
+  /// GET /api/events?status=... into [roomEvents], separate from [events] so
+  /// My Events isn't overwritten.
+  final RxString roomFilter = 'recommended'.obs;
+  final RxList<EventModel> roomEvents = <EventModel>[].obs;
+  final RxBool isGettingRoomEvents = false.obs;
+
+  Future<void> setRoomFilter(String filter) async {
+    roomFilter.value = filter;
+    if (filter == 'recommended') {
+      await fetchRecommendedEvents();
+      return;
+    }
+
+    isGettingRoomEvents.value = true;
+    try {
+      final response = await eventRepo.getEvents(status: filter, limit: 50);
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.body['events'] ?? [];
+        roomEvents.assignAll(data.map((e) => EventModel.fromJson(e)).toList());
+      } else {
+        roomEvents.clear();
+        CustomSnackBar.failure(
+          message: response.body?['message'] ?? 'Failed to fetch events',
+        );
+      }
+    } catch (e) {
+      roomEvents.clear();
+      CustomSnackBar.failure(message: 'Failed to fetch events');
+    } finally {
+      isGettingRoomEvents.value = false;
     }
   }
 

@@ -1,10 +1,7 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:smart_swatcher/widgets/post_card.dart';
 
-import '../routes/routes.dart';
 import '../utils/app_constants.dart';
 import '../utils/colors.dart';
 import '../utils/dimensions.dart';
@@ -12,8 +9,14 @@ import '../utils/dimensions.dart';
 class FolderCard extends StatelessWidget {
   final String clientName;
   final VoidCallback? onTap;
+  final VoidCallback? onRename;
 
-  const FolderCard({required this.clientName, super.key, this.onTap});
+  const FolderCard({
+    required this.clientName,
+    super.key,
+    this.onTap,
+    this.onRename,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -106,21 +109,16 @@ class FolderCard extends StatelessWidget {
                                         ],
                                       ),
                                     ),
+                                    // Share, Duplicate and Delete had no
+                                    // handlers and the API has no folder
+                                    // share, duplicate or delete routes yet.
                                     OptionTile(
                                       icon: Iconsax.edit,
                                       title: 'Rename',
-                                    ),
-                                    OptionTile(
-                                      icon: Iconsax.share,
-                                      title: 'Share',
-                                    ),
-                                    OptionTile(
-                                      icon: Icons.control_point_duplicate,
-                                      title: 'Duplicate',
-                                    ),
-                                    OptionTile(
-                                      icon: CupertinoIcons.delete,
-                                      title: 'Delete',
+                                      onTap: () {
+                                        Navigator.of(context).pop();
+                                        onRename?.call();
+                                      },
                                     ),
                                     SizedBox(height: Dimensions.height20)
                                   ],

@@ -32,8 +32,8 @@ class _CompanyOnboardingState extends State<CompanyOnboarding> {
 
   final List<String> _onboardSubtitle = [
     'Get insights on performance, engagement, and growth all at a glance.',
-    'Showcase your portfolio and connect with the right audience seamlessly.',
-    'Organize exclusive events and manage your community efficiently.',
+    'Upload your branded content to connect with your audience and grow visibility.',
+    'Host exclusive spaces for events, sessions, or product showcases all in one place.',
   ];
 
   void _showLoginOptions() {

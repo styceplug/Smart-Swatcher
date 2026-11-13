@@ -95,6 +95,11 @@ class EventRepo {
     return await apiClient.postData(AppConstants.CREATE_EVENT, body);
   }
 
+  /// Only the creator can edit, and only before the event has ended.
+  Future<Response> updateEvent(String eventId, Map<String, dynamic> body) async {
+    return await apiClient.patchData(AppConstants.PATCH_EVENT(eventId), body);
+  }
+
   Future<Response> getEvents({
     String? status,
     String? visibility,

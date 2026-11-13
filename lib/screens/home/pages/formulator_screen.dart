@@ -8,6 +8,7 @@ import 'package:smart_swatcher/widgets/empty_state_widget.dart';
 import 'package:smart_swatcher/widgets/folder_card.dart';
 
 import '../../../controllers/folder_controller.dart';
+import '../../../models/folder_model.dart';
 import '../../../routes/routes.dart';
 import '../../../widgets/custom_button.dart';
 
@@ -28,6 +29,34 @@ class _FormulatorScreenState extends State<FormulatorScreen>
 
   @override
   bool get wantKeepAlive => true;
+
+  Future<void> _renameFolder(ClientFolderModel folder) async {
+    final nameController = TextEditingController(text: folder.clientName ?? '');
+    final newName = await Get.dialog<String>(
+      AlertDialog(
+        title: const Text('Rename folder'),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Folder name'),
+          onSubmitted: (value) => Get.back(result: value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(result: nameController.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    if (newName == null || newName.isEmpty || newName == folder.clientName) {
+      return;
+    }
+    await Get.find<ClientFolderController>().renameFolder(folder, newName);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +174,7 @@ class _FormulatorScreenState extends State<FormulatorScreen>
 
                                 return FolderCard(
                                   clientName: folder.clientName ?? '',
+                                  onRename: () => _renameFolder(folder),
                                   onTap: () {
                                     // 2. FIX: Set the current folder ONLY when tapped
                                     // It's cleaner to use 'controller' if it's already defined in the widget,

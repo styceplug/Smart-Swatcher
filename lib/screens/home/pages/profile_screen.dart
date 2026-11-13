@@ -54,7 +54,18 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.dispose();
   }
 
-  Future<void> _ensureOwnContentLoaded({bool force = false}) async {
+  // initState and the first build() both asked for a load, so posts,
+  // connections and formulations were fetched twice on every open. Calls made
+  // while a load is running now share it.
+  Future<void>? _ownContentLoad;
+
+  Future<void> _ensureOwnContentLoaded({bool force = false}) {
+    return _ownContentLoad ??= _loadOwnContent(
+      force: force,
+    ).whenComplete(() => _ownContentLoad = null);
+  }
+
+  Future<void> _loadOwnContent({bool force = false}) async {
     final profile = authController.stylistProfile.value;
     final ownerId = profile?.id;
     if (ownerId == null || ownerId.trim().isEmpty) {
@@ -301,10 +312,13 @@ class _ProfileHeader extends StatelessWidget {
                       label: 'Formulas',
                     ),
                     _Divider(),
-                    _StatItem(
-                      value:
-                          '${contentController.acceptedConnectionsCount.value}',
-                      label: 'Networks',
+                    InkWell(
+                      onTap: () => Get.toNamed(AppRoutes.networksScreen),
+                      child: _StatItem(
+                        value:
+                            '${contentController.acceptedConnectionsCount.value}',
+                        label: 'Networks',
+                      ),
                     ),
                     _Divider(),
                     _StatItem(

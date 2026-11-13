@@ -1,11 +1,17 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../controllers/auth_controller.dart';
 
 import '../../../routes/routes.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/dimensions.dart';
 import '../../../widgets/custom_button.dart';
-import '../../../widgets/custom_textfield.dart';
+import '../../../widgets/snackbars.dart';
 
 class LicenceUploadScreen extends StatefulWidget {
   const LicenceUploadScreen({super.key});
@@ -15,6 +21,56 @@ class LicenceUploadScreen extends StatefulWidget {
 }
 
 class _LicenceUploadScreenState extends State<LicenceUploadScreen> {
+  static const _maxBytes = 10 * 1024 * 1024;
+  static const _documentTypes = [
+    'Business License',
+    'Cosmetology License',
+    'Certification',
+  ];
+
+  final AuthController authController = Get.find<AuthController>();
+  String documentType = _documentTypes.first;
+  File? document;
+  bool isUploading = false;
+
+  Future<void> _pickDocument() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+    );
+    final path = result?.files.single.path;
+    if (path == null) return;
+
+    final file = File(path);
+    if (await file.length() > _maxBytes) {
+      CustomSnackBar.failure(message: 'The PDF must be 10MB or smaller');
+      return;
+    }
+    setState(() => document = file);
+  }
+
+  // Submit used to open the login screen without uploading anything.
+  Future<void> _submit() async {
+    final file = document;
+    if (file == null) {
+      CustomSnackBar.failure(message: 'Upload your license as a PDF first');
+      return;
+    }
+
+    setState(() => isUploading = true);
+    try {
+      final url = await authController.uploadCompanyLogoAndGetUrl(file);
+      if (url == null) return;
+      final saved = await authController.patchStylistData({
+        'documentType': documentType,
+        'documentUrl': url,
+      });
+      if (saved) Get.offAllNamed(AppRoutes.homeScreen);
+    } finally {
+      if (mounted) setState(() => isUploading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -29,7 +85,10 @@ class _LicenceUploadScreenState extends State<LicenceUploadScreen> {
             shape: BoxShape.circle,
             color: AppColors.grey2,
           ),
-          child: const Icon(Icons.chevron_left),
+          child: InkWell(
+            onTap: Get.back,
+            child: const Icon(Icons.chevron_left),
+          ),
         ),
       ),
 
@@ -57,16 +116,33 @@ class _LicenceUploadScreenState extends State<LicenceUploadScreen> {
                 ),
               ),
               SizedBox(height: Dimensions.height50),
-              CustomTextField(
-                hintText: 'Business Licence',
-                labelText: 'Select Document Type',
-                suffixIcon: Icon(Icons.arrow_drop_down),
+              DropdownButtonFormField<String>(
+                value: documentType,
+                decoration: InputDecoration(
+                  labelText: 'Select Document Type',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Dimensions.radius15),
+                  ),
+                ),
+                items:
+                    _documentTypes
+                        .map(
+                          (type) =>
+                              DropdownMenuItem(value: type, child: Text(type)),
+                        )
+                        .toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => documentType = value);
+                },
               ),
               SizedBox(height: Dimensions.height20),
 
 
               ///Give option to open camera and gallery..
-              Container(
+              InkWell(
+                onTap: isUploading ? null : _pickDocument,
+                borderRadius: BorderRadius.circular(Dimensions.radius20),
+                child: Container(
                 width: Dimensions.screenWidth,
                 height: Dimensions.height150 * 1.2,
                 decoration: BoxDecoration(
@@ -81,14 +157,29 @@ class _LicenceUploadScreenState extends State<LicenceUploadScreen> {
                     Icon(Icons.file_present, size: Dimensions.iconSize30 * 1.4),
                     SizedBox(height: Dimensions.height10),
                     Text(
-                      'Upload document',
+                      document == null
+                          ? 'Upload document'
+                          : p.basename(document!.path),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: Dimensions.font16,
                       ),
                     ),
+                    if (document != null)
+                      Text(
+                        'Tap to change',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: Dimensions.font13,
+                          color: AppColors.grey5,
+                        ),
+                      ),
                   ],
                 ),
+              ),
               ),
               SizedBox(height: Dimensions.height10),
               Text(
@@ -101,9 +192,9 @@ class _LicenceUploadScreenState extends State<LicenceUploadScreen> {
               Spacer(),
               CustomButton(
                 text: 'Submit',
-                onPressed: () {
-                  Get.toNamed(AppRoutes.stylistLoginScreen);
-                },
+                onPressed: _submit,
+                isLoading: isUploading,
+                isDisabled: isUploading,
                 backgroundColor: AppColors.primary5,
               ),
               SizedBox(height: Dimensions.height20),

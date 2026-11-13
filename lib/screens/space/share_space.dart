@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:smart_swatcher/utils/colors.dart';
 import 'package:smart_swatcher/utils/dimensions.dart';
@@ -9,6 +10,7 @@ import 'package:smart_swatcher/widgets/share_event_card.dart';
 
 import '../../controllers/event_controller.dart';
 import '../../controllers/user_controller.dart';
+import '../../models/event_model.dart';
 import '../../models/user_model.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/snackbars.dart';
@@ -55,6 +57,8 @@ class ShareSpaceScreen extends StatelessWidget {
           final canStart = event.viewer?.canStart ?? false;
           final canJoin = event.viewer?.canJoin ?? false;
           final isCreator = event.viewer?.isCreator ?? false;
+          final isUpcoming =
+              (event.status ?? 'upcoming').toLowerCase() == 'upcoming';
 
           return Column(
             children: [
@@ -82,7 +86,7 @@ class ShareSpaceScreen extends StatelessWidget {
                 sessionType:
                     event.sessionMode == 'audio' ? 'AUDIO' : 'INTERACTIVE',
                 title: event.title ?? 'Untitled Event',
-                dateTime: controller.formatEventDate(event.scheduledStartAt),
+                dateTime: controller.formatEventDate(event.scheduledStartAt?.toLocal()),
                 description: event.description ?? 'No description available',
                 visibility: event.visibility ?? 'General',
                 status: event.status ?? 'upcoming',
@@ -93,14 +97,35 @@ class ShareSpaceScreen extends StatelessWidget {
 
               SizedBox(height: Dimensions.height30),
 
+              // There's no public event link or share plugin yet, so sharing
+              // copies the event details as text (was a "coming next" toast).
               CustomButton(
-                text: 'Share Event',
-                onPressed: () {
-                  CustomSnackBar.processing(message: 'Share flow coming next');
+                text: 'Copy Event Details',
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(text: _eventShareText(controller, event)),
+                  );
+                  CustomSnackBar.success(message: 'Event details copied');
                 },
               ),
 
               SizedBox(height: Dimensions.height15),
+
+              if (isCreator && isUpcoming) ...[
+                CustomButton(
+                  text: 'Edit Event',
+                  backgroundColor: Colors.white,
+                  borderColor: AppColors.primary5,
+                  textStyle: TextStyle(
+                    color: AppColors.primary5,
+                    fontSize: Dimensions.font16,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Poppins',
+                  ),
+                  onPressed: () => controller.startEditingEvent(event),
+                ),
+                SizedBox(height: Dimensions.height15),
+              ],
 
               if (isCreator)
                 CustomButton(
@@ -148,6 +173,15 @@ class ShareSpaceScreen extends StatelessWidget {
         }),
       ),
     );
+  }
+
+  String _eventShareText(EventController controller, EventModel event) {
+    return [
+      event.title ?? 'Smart Swatcher event',
+      controller.formatEventDate(event.scheduledStartAt?.toLocal()),
+      if (event.description?.trim().isNotEmpty == true) event.description!,
+      'Join on Smart Swatcher.',
+    ].join('\n');
   }
 
   void _showCohostPicker(

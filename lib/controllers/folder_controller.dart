@@ -721,66 +721,34 @@ class ClientFolderController extends GetxController
     }
   }
 
+  /// Newest formulations across all folders. Derived from the same fetch as
+  /// [fetchAllFormulations]; the two used to request every folder's
+  /// formulations separately, so each folder was fetched twice per refresh.
   Future<void> fetchRecentFormulations({int limit = 5}) async {
     if (isFetchingRecentFormulations.value) {
       return;
     }
 
     isFetchingRecentFormulations.value = true;
-
     try {
-      if (foldersList.isEmpty) {
-        recentFormulations.clear();
-        return;
-      }
-
-      final responses = await Future.wait(
-        foldersList
-            .where(
-              (folder) => folder.id != null && folder.id!.trim().isNotEmpty,
-            )
-            .map((folder) => repo.getFormulations(folder.id!)),
-      );
-
-      final aggregated = <FormulationModel>[];
-
-      for (final response in responses) {
-        if (response.statusCode != 200) {
-          continue;
-        }
-
-        final data = response.body['formulations'] ?? response.body;
-        if (data is List) {
-          aggregated.addAll(
-            data.map((item) => FormulationModel.fromJson(item)).toList(),
-          );
-        }
-      }
-
-      aggregated.sort((a, b) {
-        final aDate =
-            DateTime.tryParse(a.createdAt ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0);
-        final bDate =
-            DateTime.tryParse(b.createdAt ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0);
-        return bDate.compareTo(aDate);
-      });
-
-      recentFormulations.assignAll(aggregated.take(limit).toList());
-      await _refreshPredictionStates(recentFormulations);
-    } catch (e) {
-      print("Recent formulations error: $e");
+      await fetchAllFormulations();
+      recentFormulations.assignAll(allFormulations.take(limit).toList());
     } finally {
       isFetchingRecentFormulations.value = false;
     }
   }
 
-  Future<void> fetchAllFormulations() async {
-    if (isFetchingAllFormulations.value) {
-      return;
-    }
+  Future<void>? _allFormulationsLoad;
 
+  /// Callers that arrive while a fetch is running wait for that fetch instead
+  /// of returning early with stale data.
+  Future<void> fetchAllFormulations() {
+    return _allFormulationsLoad ??= _fetchAllFormulations().whenComplete(
+      () => _allFormulationsLoad = null,
+    );
+  }
+
+  Future<void> _fetchAllFormulations() async {
     isFetchingAllFormulations.value = true;
 
     try {
@@ -843,7 +811,6 @@ class ClientFolderController extends GetxController
           data.map((e) => ClientFolderModel.fromJson(e)).toList(),
         );
         await fetchRecentFormulations();
-        await fetchAllFormulations();
       } else {
         print("Failed to fetch folders: ${response.statusCode}");
       }
@@ -1069,6 +1036,35 @@ class ClientFolderController extends GetxController
     }
 
     return response.statusText ?? 'Upload failed';
+  }
+
+  Future<bool> renameFolder(ClientFolderModel folder, String name) async {
+    final folderId = folder.id;
+    if (folderId == null || folderId.isEmpty) return false;
+    try {
+      final response = await repo.updateFolder(folderId, {'clientName': name});
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final json =
+            response.body is Map && response.body['folder'] is Map
+                ? Map<String, dynamic>.from(response.body['folder'])
+                : {...folder.toJson(), 'clientName': name};
+        final updated = ClientFolderModel.fromJson(json);
+        final index = foldersList.indexWhere((item) => item.id == folderId);
+        if (index != -1) foldersList[index] = updated;
+        if (currentFolder.value?.id == folderId) currentFolder.value = updated;
+        CustomSnackBar.success(message: 'Folder renamed');
+        return true;
+      }
+      final message =
+          response.body is Map
+              ? response.body['message']?.toString()
+              : response.statusText;
+      CustomSnackBar.failure(message: message ?? 'Could not rename folder');
+      return false;
+    } catch (_) {
+      CustomSnackBar.failure(message: 'Could not rename folder');
+      return false;
+    }
   }
 
   /// Sets a new appointment date on a client folder. Returns the updated

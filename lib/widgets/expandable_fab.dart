@@ -5,9 +5,9 @@ import 'package:iconsax/iconsax.dart';
 import 'package:smart_swatcher/widgets/snackbars.dart';
 import 'dart:math' as math;
 
-import '../routes/routes.dart';
 import '../utils/colors.dart';
 import '../utils/dimensions.dart';
+import '../controllers/event_controller.dart';
 
 
 
@@ -105,7 +105,7 @@ class _ExpandableFabState extends State<ExpandableFab>
             icon: Icons.multitrack_audio_outlined,
             distance: Dimensions.height70 * 2,
             onTap: () {
-              Get.toNamed(AppRoutes.createSpaceScreen);
+              Get.find<EventController>().startNewEvent();
               debugPrint("Audio tapped");
               _toggle();
             },

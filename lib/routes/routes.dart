@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import 'package:smart_swatcher/screens/in_app/networks_screen.dart';
+import 'package:smart_swatcher/screens/company/in_app/create_product_screen.dart';
 import 'package:smart_swatcher/screens/auth/company/company_login_screen.dart';
 import 'package:smart_swatcher/screens/auth/company/company_profile_info.dart';
 import 'package:smart_swatcher/screens/auth/company/company_role_selection.dart';
@@ -144,6 +146,8 @@ class AppRoutes {
   static const String otherProfileScreen = '/other-profile-screen';
 
   static const String recommendedAccountScreen = '/recommended-account-screen';
+  static const String networksScreen = '/networks-screen';
+  static const String createProductScreen = '/create-product-screen';
   static const String myEventsScreen = '/my-events-screen';
   static const String audioSessionScreen = '/audio-session-screen';
   static const String conversationsScreen = '/conversations-screen';
@@ -257,6 +261,16 @@ class AppRoutes {
       transition: Transition.fadeIn,
     ),
 
+    GetPage(
+      name: createProductScreen,
+      page: () => const CreateProductScreen(),
+      transition: Transition.downToUp,
+    ),
+    GetPage(
+      name: networksScreen,
+      page: () => const NetworksScreen(),
+      transition: Transition.fadeIn,
+    ),
     GetPage(
       name: recommendedAccountScreen,
       page: () {

@@ -20,16 +20,19 @@ class CreateSpaceScreen extends StatelessWidget {
     return Scaffold(
       appBar: CustomAppbar(
         leadingIcon: InkWell(
-          onTap: () => Get.back(),
+          onTap: () {
+            controller.editingEventId.value = null;
+            Get.back();
+          },
           child: const Icon(Icons.close),
         ),
-        title: 'Event',
+        title: controller.isEditingEvent ? 'Edit Event' : 'Event',
         actionIcon: Obx(
           () => InkWell(
             onTap:
                 controller.isCreatingEvent.value
                     ? null
-                    : controller.createEvent,
+                    : controller.submitEvent,
             child: Text(
               'Done',
               style: TextStyle(
@@ -148,7 +151,7 @@ class CreateSpaceScreen extends StatelessWidget {
                   onPressed:
                       controller.isCreatingEvent.value
                           ? () {}
-                          : controller.createEvent,
+                          : controller.submitEvent,
                 ),
               ),
             ),

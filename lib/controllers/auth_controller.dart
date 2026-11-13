@@ -289,7 +289,10 @@ class AuthController extends GetxController {
           message:
               _extractSuccessMessage(response) ??
               'Verification code sent to email',
-          postVerifyRoute: AppRoutes.companyHomePage,
+          // Figma verifies the email right after the first form, then asks
+          // for username, role and logo. Those are saved after OTP through
+          // completeCompanyOnboarding().
+          postVerifyRoute: AppRoutes.companyUsernameScreen,
         );
 
         CustomSnackBar.success(
@@ -520,16 +523,18 @@ class AuthController extends GetxController {
       }
 
       // 2. Build the update payload from form fields.
+      // Keys match PATCH /api/stylists/me ('phone', 'salonName' and
+      // 'licensingCountry' were silently ignored, so those edits never saved).
       final body = <String, dynamic>{
         'fullName': nameController.text.trim(),
         'username': usernameController.text.trim(),
-        'phone': phoneController.text.trim(),
+        'phoneNumber': phoneController.text.trim(),
         'country': countryController.text.trim(),
         'state': stateController.text.trim(),
         'licenseNumber': licenseController.text.trim(),
-        'salonName': salonController.text.trim(),
+        'saloonName': salonController.text.trim(),
         'certificationType': certTypeController.text.trim(),
-        'licensingCountry': licenseCountryController.text.trim(),
+        'licenseCountry': licenseCountryController.text.trim(),
       };
 
       final years = int.tryParse(yearsController.text);
@@ -570,16 +575,18 @@ class AuthController extends GetxController {
         }
       }
 
+      // Keys match PATCH /api/stylists/me ('phone', 'salonName' and
+      // 'licensingCountry' were silently ignored, so those edits never saved).
       final body = <String, dynamic>{
         'fullName': nameController.text.trim(),
         'username': usernameController.text.trim(),
-        'phone': phoneController.text.trim(),
+        'phoneNumber': phoneController.text.trim(),
         'country': countryController.text.trim(),
         'state': stateController.text.trim(),
         'licenseNumber': licenseController.text.trim(),
-        'salonName': salonController.text.trim(),
+        'saloonName': salonController.text.trim(),
         'certificationType': certTypeController.text.trim(),
-        'licensingCountry': licenseCountryController.text.trim(),
+        'licenseCountry': licenseCountryController.text.trim(),
       };
 
       final years = int.tryParse(yearsController.text);
@@ -674,7 +681,8 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<void> patchStylistData(
+  /// Returns true when the stylist profile was updated.
+  Future<bool> patchStylistData(
     Map<String, dynamic> data, {
     String? nextRoute,
   }) async {
@@ -690,11 +698,13 @@ class AuthController extends GetxController {
         } else {
           CustomSnackBar.success(message: 'Successfully Updated');
         }
-      } else {
-        Get.snackbar('Update Failed', _extractErrorMessage(response));
+        return true;
       }
+      CustomSnackBar.failure(message: _extractErrorMessage(response));
+      return false;
     } catch (e) {
-      Get.snackbar('Error', e.toString());
+      CustomSnackBar.failure(message: 'Update failed');
+      return false;
     } finally {
       _loader.hideLoader();
       update();
@@ -788,6 +798,52 @@ class AuthController extends GetxController {
       usernameCheckStatus.value = 3;
       usernameCheckMessage.value = 'Connection error';
       debugPrint('checkUsernameAvailability error: $e');
+    }
+  }
+
+  // ─── Company onboarding (after OTP) ─────────────────────────────────────────
+
+  /// Saves the username, role, mission statement and logo collected after the
+  /// email was verified, then opens the company home. Pass [skipProfile] for
+  /// "Skip, I'll do it later": username and role are still saved.
+  Future<void> completeCompanyOnboarding({
+    String? missionStatement,
+    bool skipProfile = false,
+  }) async {
+    _loader.showLoader();
+    try {
+      String? logoUrl;
+      if (!skipProfile && selectedImage.value != null) {
+        // Previously the logo picked here was never uploaded at all.
+        logoUrl = await uploadCompanyLogoAndGetUrl(selectedImage.value!);
+        if (logoUrl == null) return;
+      }
+
+      final body = <String, dynamic>{
+        'username': companyRegistrationData['username'],
+        'role': companyRegistrationData['role'],
+        if (!skipProfile && (missionStatement?.trim().isNotEmpty ?? false))
+          'missionStatement': missionStatement!.trim(),
+        if (logoUrl != null) 'profileImageUrl': logoUrl,
+      }..removeWhere((_, value) => value == null || value.toString().isEmpty);
+
+      if (body.isNotEmpty) {
+        final response = await authRepo.updateCompanyProfile(body);
+        if (response.statusCode != 200) {
+          CustomSnackBar.failure(message: _extractErrorMessage(response));
+          return;
+        }
+      }
+
+      await getCompanyProfile();
+      selectedImage.value = null;
+      companyRegistrationData.clear();
+      Get.offAllNamed(AppRoutes.companyHomePage);
+    } catch (e) {
+      debugPrint('completeCompanyOnboarding error: $e');
+      CustomSnackBar.failure(message: 'Could not save your profile');
+    } finally {
+      _loader.hideLoader();
     }
   }
 

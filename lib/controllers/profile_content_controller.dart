@@ -235,6 +235,63 @@ class ProfileContentController extends GetxController {
     }
   }
 
+  final RxBool isCreatingProduct = false.obs;
+
+  /// Returns true when the product was created.
+  Future<bool> createProduct({
+    required String name,
+    String? description,
+    double? price,
+    required String visibility,
+    File? image,
+  }) async {
+    if (name.trim().isEmpty) {
+      CustomSnackBar.failure(message: 'Product name is required');
+      return false;
+    }
+    if (isCreatingProduct.value) return false;
+
+    isCreatingProduct.value = true;
+    try {
+      String? imageUrl;
+      if (image != null) {
+        final upload = await authRepo.uploadMedia(image);
+        if (upload.statusCode != 200 && upload.statusCode != 201) {
+          throw Exception(
+            upload.body is Map
+                ? upload.body['message']?.toString()
+                : 'Image upload failed',
+          );
+        }
+        imageUrl = upload.body is Map
+            ? upload.body['location']?.toString()
+            : null;
+        if (imageUrl == null || imageUrl.trim().isEmpty) {
+          throw Exception('Image upload did not return a location');
+        }
+      }
+
+      final product = await profileContentRepo.createProduct(
+        productName: name,
+        description: description,
+        productImageUrl: imageUrl,
+        price: price,
+        visibility: visibility,
+      );
+      products.add(product);
+      products.refresh();
+      CustomSnackBar.success(message: 'Product added');
+      return true;
+    } catch (error) {
+      CustomSnackBar.failure(
+        message: error.toString().replaceFirst('Exception: ', ''),
+      );
+      return false;
+    } finally {
+      isCreatingProduct.value = false;
+    }
+  }
+
   Future<void> createTip({
     required String title,
     required String description,

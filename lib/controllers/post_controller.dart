@@ -11,6 +11,7 @@ import 'package:smart_swatcher/routes/routes.dart';
 import 'package:uuid/uuid.dart';
 import '../models/post_model.dart';
 import '../widgets/snackbars.dart';
+import '../models/formulation_model.dart';
 
 class PostController extends GetxController {
   final PostRepo postRepo = Get.find<PostRepo>();
@@ -28,6 +29,16 @@ class PostController extends GetxController {
   var currentPostComments = <CommentModel>[].obs;
   var isCommentsLoading = false.obs;
   var selectedMediaFiles = <File>[].obs;
+
+  /// A saved formulation to share in the next post (`formulaId` on the API).
+  /// Set from the formulation menus before opening the create-post screen.
+  final Rxn<FormulationModel> attachedFormula = Rxn<FormulationModel>();
+
+  void attachFormula(FormulationModel formulation) {
+    attachedFormula.value = formulation;
+  }
+
+  void clearAttachedFormula() => attachedFormula.value = null;
   final Map<String, DateTime> _recordedImpressionTimes = <String, DateTime>{};
   final RxSet<String> recordingImpressionIds = <String>{}.obs;
   final RxSet<String> deletingPostIds = <String>{}.obs;
@@ -245,6 +256,11 @@ class PostController extends GetxController {
   }
 
   Future<void> createPost(String caption) async {
+    // The API requires a caption, so a formula-only post gets a short one.
+    final formula = attachedFormula.value;
+    if (caption.trim().isEmpty && formula != null) {
+      caption = 'Sharing a formula';
+    }
     if (caption.trim().isEmpty && selectedMediaFiles.isEmpty) {
       CustomSnackBar.failure(message: "Please add a caption or photo");
       return;
@@ -269,6 +285,7 @@ class PostController extends GetxController {
         "targetAudience": selectedAudience.value,
         "tags": jsonEncode(_extractTags(caption)), // List -> JSON String
         "media": jsonEncode(mediaMeta), // List -> JSON String
+        if (formula != null && formula.id.isNotEmpty) "formulaId": formula.id,
       };
 
       // 3. Call Repo
@@ -277,6 +294,7 @@ class PostController extends GetxController {
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         selectedMediaFiles.clear();
+        clearAttachedFormula();
         await fetchFeed();
 
         final navigator = Get.key.currentState;
@@ -355,10 +373,22 @@ class PostController extends GetxController {
     }
   }
 
+  /// Figma's Color club has an Elite toggle on the feed. null = everything
+  /// the user can see, 'Elite' = Elite-only posts.
+  final RxnString feedAudience = RxnString();
+
+  Future<void> setFeedAudience(String? audience) async {
+    if (feedAudience.value == audience) return;
+    feedAudience.value = audience;
+    await fetchFeed();
+  }
+
   Future<void> fetchFeed() async {
     isFeedLoading.value = true;
     try {
-      Response response = await postRepo.getPosts();
+      Response response = await postRepo.getPosts(
+        targetAudience: feedAudience.value,
+      );
       if (response.statusCode == 200) {
         // FIX: The API returns { "posts": [...] }, so we must access ['posts']
         List<dynamic> data = response.body['posts'] ?? [];

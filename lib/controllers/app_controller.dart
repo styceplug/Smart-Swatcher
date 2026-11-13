@@ -116,7 +116,11 @@ class AppController extends GetxController {
     final hasStylist = stylist != null;
 
     if (hasCompany) {
-      if (company.isEmailVerified) {
+      if (company.isEmailVerified &&
+          (company.username?.trim().isEmpty ?? true)) {
+        // Verified but quit before picking a username: resume onboarding.
+        Get.offAllNamed(AppRoutes.companyUsernameScreen);
+      } else if (company.isEmailVerified) {
         Get.offAllNamed(AppRoutes.companyHomePage);
       } else {
         authController.pendingOtpFlow.value = PendingOtpFlow(

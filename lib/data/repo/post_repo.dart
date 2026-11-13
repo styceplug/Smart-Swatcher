@@ -8,6 +8,7 @@ import 'package:smart_swatcher/data/api/api_client.dart';
 
 import '../../models/post_model.dart';
 import '../../utils/app_constants.dart';
+import '../../helpers/multipart_file_helper.dart';
 
 class PostRepo {
   static const String _draftsKey = 'post_drafts';
@@ -32,6 +33,7 @@ class PostRepo {
     int offset = 0,
     String? authorId,
     String? authorType,
+    String? targetAudience,
   }) async {
     final uri =
         Uri(
@@ -39,6 +41,8 @@ class PostRepo {
           queryParameters: <String, String>{
             'limit': '$limit',
             'offset': '$offset',
+            if (targetAudience != null && targetAudience.trim().isNotEmpty)
+              'targetAudience': targetAudience,
             if (authorId != null && authorId.trim().isNotEmpty)
               'authorId': authorId,
             if (authorType != null && authorType.trim().isNotEmpty)
@@ -59,7 +63,7 @@ class PostRepo {
     request.fields.addAll(fields);
 
     for (var file in files) {
-      var multipartFile = await http.MultipartFile.fromPath(
+      var multipartFile = await multipartFileFromPath(
         'mediaFiles', // exact key from Swagger
         file.path,
       );

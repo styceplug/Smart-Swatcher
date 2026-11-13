@@ -382,7 +382,10 @@ class FeedTab extends StatelessWidget {
       child: Stack(
         children: [
           // Layer 1: The Content (List, Loading, or Empty)
-          Obx(() {
+          Column(
+            children: [
+              const _FeedAudienceToggle(),
+              Expanded(child: Obx(() {
             // A. Loading State
             if (controller.isFeedLoading.value) {
               return const Center(
@@ -394,7 +397,9 @@ class FeedTab extends StatelessWidget {
             if (controller.postsList.isEmpty) {
               return Center(
                 child: Text(
-                  "No posts found",
+                  controller.feedAudience.value == 'Elite'
+                      ? "No Elite posts yet"
+                      : "No posts found",
                   style: TextStyle(color: AppColors.grey4),
                 ),
               );
@@ -413,7 +418,9 @@ class FeedTab extends StatelessWidget {
                 },
               ),
             );
-          }),
+          })),
+            ],
+          ),
 
           // Layer 2: The Floating Button (Always Visible)
           Positioned(
@@ -454,28 +461,28 @@ Widget liveRoom() {
         ),
         child: Column(
           children: [
-            Row(
-              children: [
-                Text(
-                  'Recommended Events',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: Dimensions.font14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: Dimensions.height20),
+            const _RoomFilterChips(),
+            SizedBox(height: Dimensions.height15),
             Expanded(
               child: Obx(() {
-                if (controller.isGettingRecommendedEvents.value) {
+                final isRecommended =
+                    controller.roomFilter.value == 'recommended';
+                final rooms =
+                    isRecommended
+                        ? controller.recommendedEvents
+                        : controller.roomEvents;
+                final isLoading =
+                    isRecommended
+                        ? controller.isGettingRecommendedEvents.value
+                        : controller.isGettingRoomEvents.value;
+
+                if (isLoading) {
                   return const Center(
                     child: CircularProgressIndicator(color: AppColors.primary5),
                   );
                 }
 
-                if (controller.recommendedEvents.isEmpty) {
+                if (rooms.isEmpty) {
                   return Center(
                     child: Text(
                       'No events available',
@@ -489,9 +496,9 @@ Widget liveRoom() {
 
                 return ListView.builder(
                   padding: EdgeInsets.zero,
-                  itemCount: controller.recommendedEvents.length,
+                  itemCount: rooms.length,
                   itemBuilder: (context, index) {
-                    final event = controller.recommendedEvents[index];
+                    final event = rooms[index];
 
                     return Padding(
                       padding: EdgeInsets.only(bottom: Dimensions.height15),
@@ -504,7 +511,7 @@ Widget liveRoom() {
                                 : 'I N T E R A C T I V E',
                         title: event.title ?? 'Untitled Event',
                         dateTime: controller.formatEventDate(
-                          event.scheduledStartAt,
+                          event.scheduledStartAt?.toLocal(),
                         ),
                         isReminderSet: event.viewer?.isSubscribed ?? false,
                         description: event.description ?? '',
@@ -531,4 +538,88 @@ Widget liveRoom() {
       ),
     ],
   );
+}
+
+
+/// All / Elite switch above the Color club feed (Figma "Color club Elite").
+class _FeedAudienceToggle extends StatelessWidget {
+  const _FeedAudienceToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.find<PostController>();
+
+    Widget chip(String label, String? audience) {
+      return Obx(() {
+        final selected = controller.feedAudience.value == audience;
+        return Padding(
+          padding: EdgeInsets.only(right: Dimensions.width10),
+          child: ChoiceChip(
+            label: Text(label),
+            selected: selected,
+            onSelected: (_) => controller.setFeedAudience(audience),
+            selectedColor: AppColors.primary1,
+            labelStyle: TextStyle(
+              fontFamily: 'Poppins',
+              color: selected ? AppColors.primary5 : AppColors.grey5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        );
+      });
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Dimensions.width20,
+        Dimensions.height10,
+        Dimensions.width20,
+        Dimensions.height5,
+      ),
+      child: Row(children: [chip('All', null), chip('Elite', 'Elite')]),
+    );
+  }
+}
+
+
+class _RoomFilterChips extends StatelessWidget {
+  const _RoomFilterChips();
+
+  static const _filters = <String, String>{
+    'recommended': 'All rooms',
+    'live': 'Live',
+    'upcoming': 'Upcoming',
+    'ended': 'Past',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.find<EventController>();
+    return SizedBox(
+      height: Dimensions.height50,
+      child: Obx(
+        () => ListView(
+          scrollDirection: Axis.horizontal,
+          children:
+              _filters.entries.map((entry) {
+                final selected = controller.roomFilter.value == entry.key;
+                return Padding(
+                  padding: EdgeInsets.only(right: Dimensions.width10),
+                  child: ChoiceChip(
+                    label: Text(entry.value),
+                    selected: selected,
+                    onSelected: (_) => controller.setRoomFilter(entry.key),
+                    selectedColor: AppColors.primary1,
+                    labelStyle: TextStyle(
+                      fontFamily: 'Poppins',
+                      color: selected ? AppColors.primary5 : AppColors.grey5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                );
+              }).toList(),
+        ),
+      ),
+    );
+  }
 }

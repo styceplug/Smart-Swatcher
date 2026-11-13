@@ -9,6 +9,7 @@ import 'package:smart_swatcher/models/company_model.dart';
 import 'package:smart_swatcher/utils/app_constants.dart';
 
 import '../../models/stylist_model.dart';
+import '../../helpers/multipart_file_helper.dart';
 
 class AuthRepo extends GetxService {
   final ApiClient apiClient;
@@ -22,7 +23,7 @@ class AuthRepo extends GetxService {
       Uri.parse('${apiClient.baseUrl}/api/media/upload'),
     );
 
-    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+    request.files.add(await multipartFileFromPath('file', file.path));
 
     return await apiClient.postMultipartData('/api/media/upload', request);
   }
@@ -76,7 +77,7 @@ class AuthRepo extends GetxService {
     // ---- Attach file ----
     if (imageFile != null) {
       request.files.add(
-        await http.MultipartFile.fromPath(
+        await multipartFileFromPath(
           'profileImage', // ✅ if backend expects another key, change it here
           imageFile.path,
           filename: p.basename(imageFile.path),
@@ -120,7 +121,7 @@ class AuthRepo extends GetxService {
     );
     var request = http.MultipartRequest('POST', uri);
 
-    var multipartFile = await http.MultipartFile.fromPath('file', file.path);
+    var multipartFile = await multipartFileFromPath('file', file.path);
     request.files.add(multipartFile);
 
     return await apiClient.postMultipartData(

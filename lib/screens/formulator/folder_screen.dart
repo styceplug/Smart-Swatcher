@@ -12,6 +12,7 @@ import 'package:smart_swatcher/widgets/custom_appbar.dart';
 import 'package:smart_swatcher/widgets/custom_button.dart';
 
 import '../../controllers/folder_controller.dart';
+import '../../controllers/post_controller.dart';
 import '../../helpers/formulation_summary.dart';
 import '../../models/folder_model.dart';
 import '../../models/formulation_model.dart';
@@ -647,14 +648,15 @@ class _FolderScreenState extends State<FolderScreen> {
         ),
       ),
       builder: (context) {
-        // Post, Share and Copy Link used to close the sheet and do nothing.
-        // There's no formula-post flow, share plugin or public link yet, so
-        // the working actions are copy-as-text and delete.
+        // Post shares the formulation in a new post (formulaId). Share and Copy
+        // Link were dead and there's no share plugin or public link yet, so
+        // Copy formula copies it as text instead.
         final List<IconData> icons = [
+          Icons.add,
           CupertinoIcons.doc_on_doc,
           CupertinoIcons.delete,
         ];
-        final List<String> value = ['Copy formula', 'Delete'];
+        final List<String> value = ['Post', 'Copy formula', 'Delete'];
 
         return Container(
           height: MediaQuery.of(context).size.height * 0.4,
@@ -677,6 +679,12 @@ class _FolderScreenState extends State<FolderScreen> {
                     return InkWell(
                       onTap: () async {
                         Get.back();
+
+                        if (value[index] == 'Post') {
+                          Get.find<PostController>().attachFormula(formulation);
+                          Get.toNamed(AppRoutes.createPost);
+                          return;
+                        }
 
                         if (value[index] == 'Copy formula') {
                           await _copyFormula(formulation);

@@ -175,6 +175,40 @@ class ProfileContentRepo {
     }
   }
 
+  /// Company accounts only. Upload images with /api/media/upload first and
+  /// pass the returned relative URL as [productImageUrl].
+  Future<ProductModel> createProduct({
+    required String productName,
+    String? description,
+    String? productImageUrl,
+    double? price,
+    required String visibility,
+  }) async {
+    final response = await apiClient.postData(
+      AppConstants.PRODUCTS_URI,
+      <String, dynamic>{
+        'productName': productName.trim(),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+        if (productImageUrl != null) 'productImageUrl': productImageUrl,
+        if (price != null) 'price': price,
+        'visibility': visibility,
+      },
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(
+        response.body is Map
+            ? response.body['message']?.toString()
+            : response.statusText,
+      );
+    }
+
+    final body = response.body is Map ? response.body as Map : const {};
+    final raw = body['product'] is Map ? body['product'] : body;
+    return ProductModel.fromJson(Map<String, dynamic>.from(raw as Map));
+  }
+
   Future<List<ProductModel>> getProducts({
     required String companyId,
     int limit = 50,

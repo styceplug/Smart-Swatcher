@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smart_swatcher/widgets/country_state_dropdown.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -268,6 +269,29 @@ class EditProfileScreen extends StatelessWidget {
     );
   }
 
+  // Figma uses the same searchable Country / State pickers as signup; these
+  // used to be free-text fields, so typos never matched the signup values.
+  Widget _countryStateFields(AuthController controller) {
+    String? valueOf(TextEditingController c) =>
+        c.text.trim().isEmpty ? null : c.text.trim();
+
+    return StatefulBuilder(
+      builder:
+          (context, setLocalState) => CountryState(
+            selectedCountry: valueOf(controller.countryController),
+            selectedState: valueOf(controller.stateController),
+            onCountryChanged:
+                (country) => setLocalState(
+                  () => controller.countryController.text = country ?? '',
+                ),
+            onStateChanged:
+                (state) => setLocalState(
+                  () => controller.stateController.text = state ?? '',
+                ),
+          ),
+    );
+  }
+
   List<Widget> _stylistBasicFields(AuthController controller) {
     return [
       _field(controller.nameController, 'Full Name'),
@@ -282,9 +306,7 @@ class EditProfileScreen extends StatelessWidget {
         keyboardType: TextInputType.phone,
       ),
       _gap(),
-      _field(controller.countryController, 'Country'),
-      _gap(),
-      _field(controller.stateController, 'State'),
+      _countryStateFields(controller),
     ];
   }
 
@@ -320,9 +342,7 @@ class EditProfileScreen extends StatelessWidget {
         keyboardType: TextInputType.phone,
       ),
       _gap(),
-      _field(controller.countryController, 'Country'),
-      _gap(),
-      _field(controller.stateController, 'State'),
+      _countryStateFields(controller),
     ];
   }
 

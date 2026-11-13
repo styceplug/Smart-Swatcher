@@ -159,7 +159,10 @@ class _CreateCompanyAccountState extends State<CreateCompanyAccount> {
                         "authProvider": "local",
                       });
 
-                      Get.toNamed(AppRoutes.companyUsernameScreen);
+                      // Sign up now so the OTP (and any "email already
+                      // registered" error) comes right after this form, as in
+                      // Figma, instead of after username, role and logo.
+                      authController.registerCompany();
                     },
                     backgroundColor: AppColors.primary5,
                   ),

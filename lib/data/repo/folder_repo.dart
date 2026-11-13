@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../models/folder_model.dart';
 import '../../utils/app_constants.dart';
 import '../api/api_client.dart';
+import '../../helpers/multipart_file_helper.dart';
 
 class FolderRepo {
   final ApiClient apiClient;
@@ -39,7 +40,7 @@ class FolderRepo {
     var request = http.MultipartRequest('POST', uri);
 
     // Add file
-    var multipartFile = await http.MultipartFile.fromPath('file', file.path);
+    var multipartFile = await multipartFileFromPath('file', file.path);
     request.files.add(multipartFile);
 
     return await apiClient.postMultipartData(

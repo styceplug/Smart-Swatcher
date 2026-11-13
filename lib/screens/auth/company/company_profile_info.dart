@@ -98,12 +98,11 @@ class _CompanyProfileInfoState extends State<CompanyProfileInfo> {
       return;
     }
 
-    authController.companyRegistrationData.addAll({
-      "missionStatement": mission,
-    });
+    authController.completeCompanyOnboarding(missionStatement: mission);
+  }
 
-    // ✅ Controller will upload selectedImage if it exists
-    authController.registerCompany();
+  void _skip() {
+    authController.completeCompanyOnboarding(skipProfile: true);
   }
 
   @override
@@ -209,6 +208,19 @@ class _CompanyProfileInfoState extends State<CompanyProfileInfo> {
               ),
 
               SizedBox(height: Dimensions.height10),
+              Center(
+                child: TextButton(
+                  onPressed: _skip,
+                  child: Text(
+                    "Skip, I'll do it later",
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: Dimensions.font14,
+                      color: AppColors.grey5,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

@@ -9,6 +9,7 @@ import '../../controllers/post_controller.dart';
 import '../../utils/colors.dart';
 import '../../utils/dimensions.dart';
 import '../../widgets/custom_appbar.dart';
+import '../../models/formulation_model.dart';
 
 class CreatePostScreen extends StatefulWidget {
   final String? draftId;
@@ -33,6 +34,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   void dispose() {
     postController.dispose();
+    // A formula attached from the Formulator only belongs to this post.
+    controller.clearAttachedFormula();
     super.dispose();
   }
 
@@ -244,6 +247,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
 
             Obx(() {
+              final formula = controller.attachedFormula.value;
+              if (formula == null) return const SizedBox.shrink();
+              return _AttachedFormulaChip(
+                formula: formula,
+                onRemove: controller.clearAttachedFormula,
+              );
+            }),
+
+            Obx(() {
               if (controller.selectedMediaFiles.isEmpty) {
                 return SizedBox.shrink();
               }
@@ -375,6 +387,57 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _AttachedFormulaChip extends StatelessWidget {
+  const _AttachedFormulaChip({required this.formula, required this.onRemove});
+
+  final FormulationModel formula;
+  final VoidCallback onRemove;
+
+  String get _label {
+    if (formula.formulationType == 'color_correction') {
+      final from = formula.previousColorLevel;
+      final to = formula.targetLevel;
+      return from != null && to != null
+          ? 'Color correction: Lvl $from > Lvl $to'
+          : 'Color correction';
+    }
+    return 'Formula: NBL ${formula.naturalBaseLevel} > Lvl ${formula.desiredLevel}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.only(bottom: Dimensions.height10),
+      padding: EdgeInsets.symmetric(
+        horizontal: Dimensions.width15,
+        vertical: Dimensions.height10,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primary1,
+        borderRadius: BorderRadius.circular(Dimensions.radius12),
+      ),
+      child: Row(
+        children: [
+          Icon(CupertinoIcons.lab_flask, color: AppColors.primary5),
+          SizedBox(width: Dimensions.width10),
+          Expanded(
+            child: Text(
+              _label,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: Dimensions.font14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          InkWell(onTap: onRemove, child: const Icon(CupertinoIcons.xmark)),
+        ],
       ),
     );
   }
