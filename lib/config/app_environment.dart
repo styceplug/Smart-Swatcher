@@ -37,6 +37,43 @@ class AppEnvironment {
     fallback: _socketUrlFor(apiBaseUrl),
   );
 
+  // ─── Social sign-in ─────────────────────────────────────────────────────────
+  //
+  // The API trusts a token only if its audience is one of the client IDs listed
+  // in GOOGLE_CLIENT_IDS / APPLE_CLIENT_IDS on the server, so these must match
+  // what is configured there.
+
+  /// iOS OAuth client ID from the Google Cloud console. Android resolves its
+  /// own client from the registered signing certificate and needs nothing here.
+  static const String googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+  );
+
+  /// The *Web* OAuth client ID. When set, it becomes the audience of the ID
+  /// token on both platforms, which is why the server must trust it too.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+
+  /// Apple Services ID, used only for the Android web flow. Sign in with Apple
+  /// on iOS runs natively against the bundle id and needs neither of these.
+  static const String appleServicesId = String.fromEnvironment(
+    'APPLE_SERVICES_ID',
+  );
+
+  /// Redirect URI registered against the Services ID above, for Android.
+  static const String appleRedirectUri = String.fromEnvironment(
+    'APPLE_REDIRECT_URI',
+  );
+
+  static bool get isGoogleSignInConfigured =>
+      googleServerClientId.trim().isNotEmpty || googleIosClientId.trim().isNotEmpty;
+
+  /// Apple on Android needs the Services ID web flow; without it the button
+  /// would open a dead end, so callers hide it instead.
+  static bool get isAppleAndroidConfigured =>
+      appleServicesId.trim().isNotEmpty && appleRedirectUri.trim().isNotEmpty;
+
   static void validate() {
     apiBaseUrl;
     uploadBaseUrl;

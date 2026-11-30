@@ -53,6 +53,21 @@
 			</array>
 		</dict>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Google Sign-In redirects back through the reversed iOS client
+				     ID. It is supplied by the GOOGLE_REVERSED_CLIENT_ID build
+				     setting (see ios/Flutter/*.xcconfig) so no client ID is
+				     committed and each environment can use its own. -->
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

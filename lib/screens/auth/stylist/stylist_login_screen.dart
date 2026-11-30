@@ -10,8 +10,7 @@ import '../../../utils/dimensions.dart';
 import '../../../widgets/custom_appbar.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_textfield.dart';
-
-const bool _socialLoginEnabled = false;
+import '../../../widgets/social_sign_in_buttons.dart';
 
 class StylistLoginScreen extends StatefulWidget {
   const StylistLoginScreen({super.key});
@@ -141,9 +140,7 @@ class _StylistLoginScreenState extends State<StylistLoginScreen> {
                     backgroundColor: AppColors.primary5,
                   ),
                   SizedBox(height: Dimensions.height50),
-                  // Apple and Google buttons had empty onPressed handlers. Hidden until
-                  // social sign-in is wired (the API already takes authProvider).
-                  if (_socialLoginEnabled) ...[
+                  ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -174,33 +171,7 @@ class _StylistLoginScreenState extends State<StylistLoginScreen> {
                       ],
                     ),
                     SizedBox(height: Dimensions.height30),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomButton(
-                            text: '',
-                            onPressed: () {},
-                            icon: Image.asset(
-                              AppConstants.getPngAsset('apple-icon'),
-                              scale: 2,
-                            ),
-                            backgroundColor: AppColors.primary1,
-                          ),
-                        ),
-                        SizedBox(width: Dimensions.width20),
-                        Expanded(
-                          child: CustomButton(
-                            text: '',
-                            onPressed: () {},
-                            icon: Image.asset(
-                              AppConstants.getPngAsset('google-icon'),
-                              scale: 2,
-                            ),
-                            backgroundColor: AppColors.primary1,
-                          ),
-                        ),
-                      ],
-                    ),
+                    SocialSignInButtons(accountType: AccountType.stylist),
                   ],
                   SizedBox(height: Dimensions.height30),
                   InkWell(

@@ -11,6 +11,7 @@ import 'package:smart_swatcher/widgets/snackbars.dart';
 import '../data/repo/auth_repo.dart';
 import '../models/stylist_model.dart';
 import '../routes/routes.dart';
+import '../services/social_auth_service.dart';
 
 enum AccountType { stylist, company }
 
@@ -455,6 +456,115 @@ class AuthController extends GetxController {
     } catch (e) {
       debugPrint('resendOtp error: $e');
       CustomSnackBar.failure(message: 'Failed to resend verification code');
+      return false;
+    } finally {
+      _loader.hideLoader();
+      update();
+    }
+  }
+
+  // ─── Auth — Google / Apple ──────────────────────────────────────────────────
+
+  /// True while a provider sheet or the follow-up request is in flight, so the
+  /// buttons can disable themselves without blocking the whole screen.
+  final RxnString socialSignInInProgress = RxnString();
+
+  /// Signs in with Google or Apple, creating the account on a first sign-in.
+  ///
+  /// There is deliberately no OTP step here: the provider already verified the
+  /// email, so the API marks the account verified and the app goes straight to
+  /// onboarding or home.
+  Future<void> signInWithProvider({
+    required String provider,
+    required AccountType accountType,
+  }) async {
+    if (socialSignInInProgress.value != null) return;
+    socialSignInInProgress.value = provider;
+    update();
+
+    try {
+      final credential = provider == 'apple'
+          ? await SocialAuthService.instance.signInWithApple()
+          : await SocialAuthService.instance.signInWithGoogle();
+
+      _loader.showLoader();
+      final response = await authRepo.socialAuth(
+        credential.toRequestBody(
+          accountType: accountType == AccountType.company ? 'company' : 'stylist',
+        ),
+      );
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        CustomSnackBar.failure(message: _extractErrorMessage(response));
+        return;
+      }
+
+      final token = response.body?['token']?.toString();
+      if (token == null || token.isEmpty) {
+        CustomSnackBar.failure(message: 'Sign in succeeded but no session was returned');
+        return;
+      }
+      await authRepo.saveUserToken(token);
+
+      // A social account never has a pending OTP; clear any stale one so the
+      // splash screen cannot bounce the user back into verification.
+      pendingOtpFlow.value = null;
+
+      final isCompany = accountType == AccountType.company;
+      currentAccountType.value = isCompany ? AccountType.company : AccountType.stylist;
+
+      if (isCompany) {
+        await getCompanyProfile();
+      } else {
+        await getProfile();
+      }
+
+      final needsOnboarding = response.body?['requiresProfileCompletion'] == true;
+      if (needsOnboarding) {
+        Get.offAllNamed(
+          isCompany ? AppRoutes.companyUsernameScreen : AppRoutes.setStylistUsernameScreen,
+        );
+      } else {
+        Get.offAllNamed(isCompany ? AppRoutes.companyHomePage : AppRoutes.homeScreen);
+      }
+    } on SocialAuthCancelled {
+      // The user backed out of the provider sheet. Nothing to say.
+    } on SocialAuthFailure catch (error) {
+      CustomSnackBar.failure(message: error.message);
+    } catch (e) {
+      debugPrint('signInWithProvider error: $e');
+      CustomSnackBar.failure(message: 'An unexpected error occurred');
+    } finally {
+      socialSignInInProgress.value = null;
+      _loader.hideLoader();
+      update();
+    }
+  }
+
+  /// Permanently deletes the signed-in account, then clears local state.
+  /// Required by App Store Review Guideline 5.1.1(v) for Sign in with Apple.
+  Future<bool> deleteAccount() async {
+    _loader.showLoader();
+    update();
+    try {
+      final isCompany = currentAccountType.value == AccountType.company;
+      final response = await authRepo.deleteAccount(isCompany: isCompany);
+
+      if (response.statusCode == 200) {
+        await authRepo.clearSharedData();
+        stylistProfile.value = null;
+        companyProfile.value = null;
+        currentAccountType.value = null;
+        pendingOtpFlow.value = null;
+        Get.offAllNamed(AppRoutes.getStarted);
+        return true;
+      }
+
+      CustomSnackBar.failure(message: _extractErrorMessage(response));
+      return false;
+    } catch (e) {
+      debugPrint('deleteAccount error: $e');
+      CustomSnackBar.failure(message: 'Unable to delete account');
       return false;
     } finally {
       _loader.hideLoader();

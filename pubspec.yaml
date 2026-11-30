@@ -43,6 +43,9 @@ dependencies:
   agora_rtc_engine: ^6.5.3
   package_info_plus: ^8.3.1
   path: ^1.9.1
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^7.0.1
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

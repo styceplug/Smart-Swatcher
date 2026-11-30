@@ -20,13 +20,21 @@ class SetUsernameScreen extends StatefulWidget {
 class _SetUsernameScreenState extends State<SetUsernameScreen> {
   AuthController authController = Get.find();
   TextEditingController usernameController = TextEditingController();
+  TextEditingController phoneController = TextEditingController();
 
   Timer? debounce;
+
+  /// Google and Apple never return a phone number, so social signups arrive
+  /// here without one and collect it now. Email signups already gave theirs on
+  /// the create-account screen, so they never see this field.
+  late final bool needsPhoneNumber =
+      (authController.stylistProfile.value?.phoneNumber ?? '').trim().isEmpty;
 
   @override
   void dispose() {
     debounce?.cancel();
     usernameController.dispose();
+    phoneController.dispose();
     super.dispose();
   }
 
@@ -94,6 +102,16 @@ class _SetUsernameScreenState extends State<SetUsernameScreen> {
                   controller: usernameController,
                   keyboardType: TextInputType.name,
                 ),
+                if (needsPhoneNumber) ...[
+                  SizedBox(height: Dimensions.height20),
+                  CustomTextField(
+                    hintText: 'Phone Number',
+                    labelText: 'Phone Number',
+                    controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
                 SizedBox(height: Dimensions.height5),
                 Obx(() {
                   if (authController.usernameCheckStatus.value == 0) {
@@ -156,7 +174,9 @@ class _SetUsernameScreenState extends State<SetUsernameScreen> {
                 Spacer(),
                 Obx(() {
                   bool isBtnEnabled =
-                      authController.usernameCheckStatus.value == 2;
+                      authController.usernameCheckStatus.value == 2 &&
+                      (!needsPhoneNumber ||
+                          phoneController.text.trim().isNotEmpty);
 
                   return CustomButton(
                     text: 'Continue',
@@ -165,6 +185,8 @@ class _SetUsernameScreenState extends State<SetUsernameScreen> {
                             ? () {
                               authController.patchStylistData({
                                 'username': usernameController.text.trim(),
+                                if (needsPhoneNumber)
+                                  'phoneNumber': phoneController.text.trim(),
                               }, nextRoute: AppRoutes.experienceScreen);
                             }
                             : () {},

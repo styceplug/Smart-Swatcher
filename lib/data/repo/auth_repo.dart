@@ -197,6 +197,18 @@ class AuthRepo extends GetxService {
     return await apiClient.postData(AppConstants.STYLIST_SIGN_UP, body);
   }
 
+  /// Signs in with Google or Apple, creating the account if this is the first
+  /// time. One endpoint covers both cases, so the app never has to guess which
+  /// to call. A 401 here means the provider token was rejected, not that the
+  /// session expired, so it must not trigger the global logout redirect.
+  Future<Response> socialAuth(Map<String, dynamic> body) async {
+    return await apiClient.postData(
+      '/api/auth/social',
+      body,
+      redirectOnUnauthorized: false,
+    );
+  }
+
   Future<Response> updateProfile(Map<String, dynamic> body) async {
     return await apiClient.patchData(AppConstants.PATCH_STYLIST_PROFILE, body);
   }
@@ -217,6 +229,16 @@ class AuthRepo extends GetxService {
     return await apiClient.postData(
       AppConstants.LOGIN_COMPANY,
       body,
+      redirectOnUnauthorized: false,
+    );
+  }
+
+  /// Permanently deletes the signed-in account. The API clears every personal
+  /// field, detaches linked Google/Apple identities and invalidates the session,
+  /// so there is nothing to undo afterwards.
+  Future<Response> deleteAccount({required bool isCompany}) async {
+    return await apiClient.deleteData(
+      isCompany ? '/api/companies/me' : '/api/stylists/me',
       redirectOnUnauthorized: false,
     );
   }

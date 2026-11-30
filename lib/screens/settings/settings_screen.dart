@@ -19,6 +19,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   AuthController authController = Get.find<AuthController>();
 
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+          'This permanently deletes your account and removes your profile, '
+          'contact details and linked Google or Apple sign-in. It cannot be '
+          'undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await authController.deleteAccount();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -200,6 +229,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: (){
                         authController.logout();
                       },
+                    ),
+                    // Required by App Store Review Guideline 5.1.1(v) for any
+                    // app offering Sign in with Apple.
+                    ProfileOptionTile(
+                      leadingIcon: Icons.delete_forever,
+                      title: 'Delete account',
+                      onTap: _confirmDeleteAccount,
                     ),
                   ],
                 ),

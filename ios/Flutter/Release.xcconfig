@@ -1,2 +1,8 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+
+// Reversed iOS OAuth client ID for Google Sign-In, e.g.
+// com.googleusercontent.apps.123456789-abcdef
+// Referenced by CFBundleURLSchemes in Runner/Info.plist. Leave empty and
+// the Google button will fail to return from the browser.
+GOOGLE_REVERSED_CLIENT_ID = 

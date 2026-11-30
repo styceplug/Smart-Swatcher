@@ -6,6 +6,8 @@ import '../../../routes/routes.dart';
 import '../../../utils/app_constants.dart';
 import '../../../utils/dimensions.dart';
 import '../../../widgets/custom_button.dart';
+import '../../../controllers/auth_controller.dart';
+import '../../../widgets/social_sign_in_buttons.dart';
 
 class CompanyOnboarding extends StatefulWidget {
   const CompanyOnboarding({super.key});
@@ -79,33 +81,7 @@ class _CompanyOnboardingState extends State<CompanyOnboarding> {
               backgroundColor: AppColors.primary5,
             ),
             SizedBox(height: Dimensions.height10),
-            Row(
-              children: [
-                Expanded(
-                  child: CustomButton(
-                    text: '',
-                    onPressed: () {},
-                    icon: Image.asset(
-                      AppConstants.getPngAsset('apple-icon'),
-                      scale: 2,
-                    ),
-                    backgroundColor: AppColors.primary1,
-                  ),
-                ),
-                SizedBox(width: Dimensions.width20),
-                Expanded(
-                  child: CustomButton(
-                    text: '',
-                    onPressed: () {},
-                    icon: Image.asset(
-                      AppConstants.getPngAsset('google-icon'),
-                      scale: 2,
-                    ),
-                    backgroundColor: AppColors.primary1,
-                  ),
-                ),
-              ],
-            ),
+            SocialSignInButtons(accountType: AccountType.company),
             SizedBox(height: Dimensions.height20),
             Column(
               children: [

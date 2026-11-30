@@ -132,7 +132,14 @@ class AppController extends GetxController {
         Get.offAllNamed(AppRoutes.otpVerificationScreen);
       }
     } else if (hasStylist) {
-      if (stylist.isEmailVerified) {
+      if (stylist.isEmailVerified &&
+          ((stylist.username?.trim().isEmpty ?? true) ||
+              (stylist.phoneNumber?.trim().isEmpty ?? true))) {
+        // Verified but onboarding is unfinished: resume it rather than landing
+        // on a home screen with no username. A Google/Apple signup always
+        // arrives here first, since neither provider supplies a phone number.
+        Get.offAllNamed(AppRoutes.setStylistUsernameScreen);
+      } else if (stylist.isEmailVerified) {
         Get.offAllNamed(AppRoutes.homeScreen);
       } else {
         authController.pendingOtpFlow.value = PendingOtpFlow(
