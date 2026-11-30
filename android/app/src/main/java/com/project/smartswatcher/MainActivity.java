@@ -1,4 +1,4 @@
-package com.project.smart_swatcher.smart_swatcher;
+package com.project.smartswatcher;
 
 import io.flutter.embedding.android.FlutterActivity;
 

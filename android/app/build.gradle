@@ -75,6 +75,20 @@ android {
     }
 }
 
+if (!hasReleaseSigning) {
+    def checkReleaseSigning = tasks.register('checkReleaseSigning') {
+        doLast {
+            throw new GradleException(
+                'Release signing requires android/key.properties with storeFile, storePassword, keyAlias, and keyPassword. ' +
+                'For local testing, build a debug APK with flutter build apk --debug.'
+            )
+        }
+    }
+    tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+        dependsOn(checkReleaseSigning)
+    }
+}
+
 flutter {
     source = "../.."
 }
