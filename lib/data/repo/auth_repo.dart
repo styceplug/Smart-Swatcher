@@ -233,6 +233,43 @@ class AuthRepo extends GetxService {
     );
   }
 
+  /// Asks the API to email a reset code. The response is deliberately the same
+  /// whether or not the address has an account, so the UI must not treat a
+  /// success as proof that the email is registered.
+  Future<Response> forgotPassword(String email) async {
+    return await apiClient.postData(
+      '/api/auth/password/forgot',
+      {'email': email},
+      redirectOnUnauthorized: false,
+    );
+  }
+
+  /// Completes a reset with the emailed code. Succeeding invalidates every
+  /// existing session on that account, including this device's.
+  Future<Response> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    return await apiClient.postData(
+      '/api/auth/password/reset',
+      {'email': email, 'code': code, 'newPassword': newPassword},
+      redirectOnUnauthorized: false,
+    );
+  }
+
+  Future<Response> getBlockedAccounts() async {
+    return await apiClient.getData('/api/blocks');
+  }
+
+  Future<Response> unblockAccount(String targetId) async {
+    return await apiClient.deleteData('/api/blocks/$targetId');
+  }
+
+  Future<Response> blockAccount(String targetId) async {
+    return await apiClient.postData('/api/blocks', {'targetId': targetId});
+  }
+
   /// Permanently deletes the signed-in account. The API clears every personal
   /// field, detaches linked Google/Apple identities and invalidates the session,
   /// so there is nothing to undo afterwards.

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../controllers/auth_controller.dart';
+import '../../../routes/routes.dart';
 import '../../../utils/colors.dart';
 import '../../../utils/dimensions.dart';
 import '../../../widgets/custom_button.dart';
@@ -23,19 +25,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  // TODO: call the reset endpoint once the backend adds one. The API has no
-  // forgot/reset password route yet, so Continue used to just open the
-  // stylist login (for companies too).
-  void _submit() {
+  final AuthController authController = Get.find<AuthController>();
+
+  Future<void> _submit() async {
     final email = emailController.text.trim();
     if (!GetUtils.isEmail(email)) {
       CustomSnackBar.failure(message: 'Enter a valid email address');
       return;
     }
-    CustomSnackBar.failure(
-      message:
-          "Password reset isn't available in the app yet. Please contact the Smart Swatcher team.",
-    );
+
+    // The API answers the same way whether or not the address is registered,
+    // so moving on to the code screen reveals nothing either way.
+    final requested = await authController.requestPasswordReset(email);
+    if (requested) {
+      Get.toNamed(AppRoutes.updatePasswordScreen);
+    }
   }
 
   @override
@@ -77,7 +81,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                 ),
                 Text(
-                  'Enter the email address associated with your account, and we’ll email you a link.',
+                  'Enter the email address associated with your account and we’ll email you a 6-digit code.',
                   style: TextStyle(
                     fontSize: Dimensions.font14,
                     fontWeight: FontWeight.w300,

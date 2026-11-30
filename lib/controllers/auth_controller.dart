@@ -541,6 +541,157 @@ class AuthController extends GetxController {
     }
   }
 
+  // ─── Auth — forgot password ─────────────────────────────────────────────────
+
+  /// Email whose reset is in progress, carried from the request screen to the
+  /// code screen so the user does not have to type it twice.
+  final RxnString pendingResetEmail = RxnString();
+
+  /// Requests a reset code.
+  ///
+  /// A success here does **not** mean the email is registered — the API answers
+  /// identically either way so that nobody can use this to discover accounts.
+  /// The wording shown to the user reflects that.
+  Future<bool> requestPasswordReset(String email) async {
+    _loader.showLoader();
+    update();
+    try {
+      final response = await authRepo.forgotPassword(email.trim());
+      if (response.statusCode == 200) {
+        pendingResetEmail.value = email.trim();
+        CustomSnackBar.success(
+          message: _extractSuccessMessage(response) ??
+              'If that email has an account, a reset code is on its way.',
+        );
+        return true;
+      }
+      CustomSnackBar.failure(message: _extractErrorMessage(response));
+      return false;
+    } catch (e) {
+      debugPrint('requestPasswordReset error: $e');
+      CustomSnackBar.failure(message: 'An unexpected error occurred');
+      return false;
+    } finally {
+      _loader.hideLoader();
+      update();
+    }
+  }
+
+  /// Sets the new password. On success every session is invalidated, so the
+  /// local one is cleared and the user is sent back to sign in.
+  Future<bool> submitPasswordReset({
+    required String code,
+    required String newPassword,
+  }) async {
+    final email = pendingResetEmail.value;
+    if (email == null || email.isEmpty) {
+      CustomSnackBar.failure(message: 'Start again from the forgot password screen');
+      return false;
+    }
+
+    _loader.showLoader();
+    update();
+    try {
+      final response = await authRepo.resetPassword(
+        email: email,
+        code: code.trim(),
+        newPassword: newPassword,
+      );
+
+      if (response.statusCode == 200) {
+        final isCompany = response.body?['accountType'] == 'company';
+        pendingResetEmail.value = null;
+        // The reset rotated the account token server-side, so anything cached
+        // here is already dead.
+        await authRepo.clearSharedData();
+        stylistProfile.value = null;
+        companyProfile.value = null;
+        currentAccountType.value = null;
+        pendingOtpFlow.value = null;
+
+        CustomSnackBar.success(
+          message: _extractSuccessMessage(response) ??
+              'Password updated. Sign in with your new password.',
+        );
+        Get.offAllNamed(
+          isCompany ? AppRoutes.companyLoginScreen : AppRoutes.stylistLoginScreen,
+        );
+        return true;
+      }
+
+      CustomSnackBar.failure(message: _extractErrorMessage(response));
+      return false;
+    } catch (e) {
+      debugPrint('submitPasswordReset error: $e');
+      CustomSnackBar.failure(message: 'An unexpected error occurred');
+      return false;
+    } finally {
+      _loader.hideLoader();
+      update();
+    }
+  }
+
+  // ─── Blocked accounts ───────────────────────────────────────────────────────
+
+  final RxList<Map<String, dynamic>> blockedAccounts = <Map<String, dynamic>>[].obs;
+  final RxBool blockedAccountsLoading = false.obs;
+
+  Future<void> loadBlockedAccounts() async {
+    blockedAccountsLoading.value = true;
+    update();
+    try {
+      final response = await authRepo.getBlockedAccounts();
+      if (response.statusCode == 200) {
+        final list = response.body?['blocked'];
+        blockedAccounts.value = list is List
+            ? list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+            : <Map<String, dynamic>>[];
+      } else {
+        CustomSnackBar.failure(message: _extractErrorMessage(response));
+      }
+    } catch (e) {
+      debugPrint('loadBlockedAccounts error: $e');
+      CustomSnackBar.failure(message: 'Unable to load blocked accounts');
+    } finally {
+      blockedAccountsLoading.value = false;
+      update();
+    }
+  }
+
+  Future<bool> unblockAccount(String targetId) async {
+    try {
+      final response = await authRepo.unblockAccount(targetId);
+      // The API answers 204 with no body on success.
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        blockedAccounts.removeWhere((entry) => entry['account']?['id'] == targetId);
+        CustomSnackBar.success(message: 'Account unblocked');
+        return true;
+      }
+      CustomSnackBar.failure(message: _extractErrorMessage(response));
+      return false;
+    } catch (e) {
+      debugPrint('unblockAccount error: $e');
+      CustomSnackBar.failure(message: 'Unable to unblock account');
+      return false;
+    }
+  }
+
+  Future<bool> blockAccount(String targetId) async {
+    try {
+      final response = await authRepo.blockAccount(targetId);
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        CustomSnackBar.success(message: 'Account blocked');
+        return true;
+      }
+      CustomSnackBar.failure(message: _extractErrorMessage(response));
+      return false;
+    } catch (e) {
+      debugPrint('blockAccount error: $e');
+      CustomSnackBar.failure(message: 'Unable to block account');
+      return false;
+    }
+  }
+
   /// Permanently deletes the signed-in account, then clears local state.
   /// Required by App Store Review Guideline 5.1.1(v) for Sign in with Apple.
   Future<bool> deleteAccount() async {
